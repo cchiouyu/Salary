@@ -440,13 +440,13 @@
       <!-- 互動月曆本體 -->
       <div class="rounded-3xl bg-iosCard border border-white/10 p-3">
         <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-zinc-400 pb-2 mb-1.5 border-b border-white/10">
-          <div class="text-rose-400">日</div>
           <div>一</div>
           <div>二</div>
           <div>三</div>
           <div>四</div>
           <div>五</div>
           <div class="text-sky-400">六</div>
+          <div class="text-rose-400">日</div>
         </div>
         <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
       </div>
@@ -552,13 +552,13 @@
       <!-- 7 欄月曆網格 -->
       <div class="p-3 overflow-y-auto">
         <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-zinc-400 pb-2 mb-1.5 border-b border-white/10">
-          <div class="text-rose-400">日</div>
           <div>一</div>
           <div>二</div>
           <div>三</div>
           <div>四</div>
           <div>五</div>
           <div class="text-sky-400">六</div>
+          <div class="text-rose-400">日</div>
         </div>
         <div id="leaveModalGrid" class="grid grid-cols-7 gap-1.5"></div>
       </div>
@@ -940,7 +940,8 @@
 
       const customMap = state.customHolidays[workKey] || {};
       const daysInMonth = new Date(workY, workM, 0).getDate();
-      const firstWeekday = new Date(workY, workM - 1, 1).getDay();
+      // 週一為開頭（0=一 ... 5=六, 6=日）
+      const firstWeekday = (new Date(workY, workM - 1, 1).getDay() + 6) % 7;
 
       let schedDay = 0;
       let schedNight = 0;
