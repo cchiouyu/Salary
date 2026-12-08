@@ -474,6 +474,9 @@
           <li>之後直接從桌面點開，即可享有全螢幕 App 體驗且資料自動留存。</li>
         </ol>
       </div>
+
+      <!-- 匿名使用人數純數字統計（無文字標籤） -->
+      <div id="visitCountBadge" class="w-full text-center text-xs text-zinc-400 tabular-nums pt-2 pb-1 select-none"></div>
     </section>
 
   </main>
@@ -1925,10 +1928,60 @@
       });
     }
 
+    // 匿名使用人數統計（改用 Abacus API，每支裝置僅累加一次，離線時靜默退回快取）
+    async function initVisitCounter() {
+      const el = document.getElementById('visitCountBadge');
+      if (!el) return;
+
+      const COUNTED_KEY = 'salary_app_counted_v2';
+      const CACHE_KEY = 'salary_app_visit_cache_v2';
+      const NAMESPACE = 'yoshi1113-byte-salary';
+      const KEY = 'users';
+      const HIT_URL = `https://abacus.jasoncameron.dev/hit/${NAMESPACE}/${KEY}`;
+      const GET_URL = `https://abacus.jasoncameron.dev/get/${NAMESPACE}/${KEY}`;
+
+      let isCounted = false;
+      let cachedCount = '';
+      try {
+        isCounted = localStorage.getItem(COUNTED_KEY) === '1';
+        cachedCount = localStorage.getItem(CACHE_KEY) || '';
+      } catch (err) {
+        // 忽略儲存空間受限錯誤
+      }
+
+      if (cachedCount && /^\d+$/.test(cachedCount)) {
+        el.textContent = cachedCount;
+      }
+
+      try {
+        let res = await fetch(isCounted ? GET_URL : HIT_URL, { method: 'GET', cache: 'no-store' });
+        // 若尚未建立過計數器，改以 hit 初始化並累加
+        if (isCounted && res.status === 404) {
+          res = await fetch(HIT_URL, { method: 'GET', cache: 'no-store' });
+          isCounted = false;
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && typeof data.value === 'number' && Number.isFinite(data.value)) {
+          const countStr = String(data.value);
+          el.textContent = countStr;
+          try {
+            if (!isCounted) localStorage.setItem(COUNTED_KEY, '1');
+            localStorage.setItem(CACHE_KEY, countStr);
+          } catch (err) {
+            // 忽略儲存空間受限錯誤
+          }
+        }
+      } catch (err) {
+        // 離線或 API 暫時無法連線時靜默處理
+      }
+    }
+
     // 啟動應用
     populateNhiGrades();
     bindEvents();
     renderAll();
+    initVisitCounter();
   </script>
 </body>
 </html>
