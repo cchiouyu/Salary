@@ -523,7 +523,7 @@
   </div>
 
   <!-- 浮出式特休日期選取小月曆 Modal -->
-  <div id="leaveCalendarModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-3 sm:p-4">
+  <div id="leaveCalendarModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-3 sm:p-4">
     <!-- 半透明背景遮罩（點擊可關閉） -->
     <div id="leaveModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
 
@@ -1420,10 +1420,17 @@
       if (!modal) return;
       const inp = getCurrentMonthInputs();
       if (!Array.isArray(inp.leaveDates)) {
+        const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
+        const sched = getMonthScheduleData(workY, workM);
         inp.leaveDates = [];
+        syncLeaveCountsFromDates(inp, sched);
+        saveState('INPUTS');
+        renderLeaveSummary();
+        renderCalc();
       }
       renderLeaveModal();
       modal.classList.remove('hidden');
+      modal.classList.add('flex');
       document.body.style.overflow = 'hidden';
     }
 
@@ -1431,6 +1438,7 @@
       const modal = document.getElementById('leaveCalendarModal');
       if (!modal) return;
       modal.classList.add('hidden');
+      modal.classList.remove('flex');
       document.body.style.overflow = '';
     }
 
@@ -1625,7 +1633,7 @@
         { label: '職務加給', val: c.dutyAllowance },
         { label: '輪班津貼', val: c.shiftAllowance },
         { label: '環境津貼', val: c.envAllowance },
-        { label: '加班費', val: c.otRestPay },
+        { label: '輪休加班費', val: c.otRestPay },
         { label: '休息日加班費', val: c.otRestDayPay },
         { label: '紅字／天災加班費', val: c.otHolidayPay },
         { label: '溝通會議加班費', val: c.meetingPay },
@@ -1760,8 +1768,17 @@
           <div data-load-record="${idx}" class="w-full max-w-full overflow-hidden rounded-2xl bg-black/45 border border-white/10 p-3.5 flex items-center justify-between gap-2.5 active:bg-white/5 transition cursor-pointer">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm font-bold text-white tabular-nums">${rec.payMonth} 發薪</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">${rec.team || 'C'}班</span>
+                <span class="text-sm font-bold text-white tabular-nums">${escapeAttr(rec.payMonth)} 發薪</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">${escapeAttr(rec.team || 'C')}班</span>
+              </div>
+              <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
+                計薪 ${escapeAttr(rec.workLabel)} ｜ 當班出勤 ${rec.actualTotal} 天
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="text-right">
+                <div class="text-sm font-extrabold ${netColor} tabular-nums whitespace-nowrap">${netDisplay}</div>
+                <div class="text-[10px] text-zinc-500 tabular-nums whitespace-nowrap">${escapeAttr(rec.savedAt || '')}</div>
               </div>
               <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
                 計薪 ${rec.workLabel} ｜ 當班出勤 ${rec.actualTotal} 天
@@ -1897,6 +1914,8 @@
           closeLeaveModal();
           state.payMonth = e.target.value;
           renderAll();
+        } else {
+          e.target.value = state.payMonth;
         }
       });
 
@@ -1999,7 +2018,7 @@
       // 勞健保設定
       const laborInsEl = document.getElementById('setLaborIns');
       const handleLaborUpdate = () => {
-        state.settings.laborIns = parseFloat(laborInsEl.value) || 0;
+        state.settings.laborIns = Math.max(0, parseFloat(laborInsEl.value) || 0);
         saveState('SETTINGS');
         renderCalc();
       };
