@@ -286,8 +286,8 @@
 
         <!-- 特休群組 -->
         <div class="space-y-2 pt-2 border-t border-white/10">
-          <div class="text-[11px] font-semibold tracking-wider text-sky-400">特休天數</div>
-          <div id="inputsLeave" class="space-y-2"></div>
+          <div class="text-[11px] font-semibold tracking-wider text-sky-400">特休日期</div>
+          <div id="inputsLeave" class="space-y-2.5"></div>
         </div>
 
         <!-- 天災群組 -->
@@ -522,6 +522,58 @@
     已儲存
   </div>
 
+  <!-- 浮出式特休日期選取小月曆 Modal -->
+  <div id="leaveCalendarModal" class="fixed inset-0 z-50 hidden flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <!-- 半透明背景遮罩（點擊可關閉） -->
+    <div id="leaveModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+
+    <!-- 月曆卡片本體 -->
+    <div class="relative z-10 w-full max-w-md rounded-3xl bg-[#1C1C1E] border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+      <!-- 頂部標題與關閉按鈕 -->
+      <div class="px-4 pt-4 pb-3 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="leaveModalTitle" class="text-base font-bold text-white truncate">2026年 11月 班表（C班）</h3>
+          <p class="text-[11px] text-zinc-400 mt-0.5">點選早班或夜班日期即可標記為特休</p>
+        </div>
+        <button id="btnCloseLeaveModal" type="button" aria-label="關閉小月曆" class="w-9 h-9 rounded-2xl bg-white/10 text-zinc-200 flex items-center justify-center shrink-0 active:bg-white/20 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- 圖例列 -->
+      <div class="px-4 py-2 bg-black/30 border-b border-white/5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] text-zinc-300">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>早班</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>夜班</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span>休假</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>特休</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>國定假日</span>
+      </div>
+
+      <!-- 7 欄月曆網格 -->
+      <div class="p-3 overflow-y-auto">
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-zinc-400 pb-2 mb-1.5 border-b border-white/10">
+          <div class="text-rose-400">日</div>
+          <div>一</div>
+          <div>二</div>
+          <div>三</div>
+          <div>四</div>
+          <div>五</div>
+          <div class="text-sky-400">六</div>
+        </div>
+        <div id="leaveModalGrid" class="grid grid-cols-7 gap-1.5"></div>
+      </div>
+
+      <!-- 底部統計與操作按鈕 -->
+      <div class="px-4 py-3 bg-black/40 border-t border-white/10 space-y-2.5">
+        <div id="leaveModalCountText" class="text-xs font-semibold text-zinc-200 text-center tabular-nums">已選 0 天：早 0 / 夜 0</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnClearLeaveDates" type="button" class="py-2.5 rounded-2xl bg-iosCard2 border border-white/10 text-zinc-200 text-xs font-bold active:bg-white/15 transition">清除重選</button>
+          <button id="btnConfirmLeaveDates" type="button" class="py-2.5 rounded-2xl bg-iosBlue text-white text-xs font-bold shadow-lg shadow-blue-500/20 active:opacity-80 transition">確認完成</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. 常數、四班二輪 28 天固定循環與台灣國定假日（含新制 4+1 紅字）
@@ -556,6 +608,7 @@
       leaveNight: 0,
       leaveDayRed: 0,
       leaveNightRed: 0,
+      leaveDates: [],
       disasterDay: 0,
       disasterNight: 0,
       iraDcaAmount: '',
@@ -958,6 +1011,7 @@
       if (!state.allInputs[state.payMonth]) {
         state.allInputs[state.payMonth] = {
           ...DEFAULT_MONTH_INPUTS,
+          leaveDates: [],
           customAdjustments: [createEmptyCustomAdj()],
         };
       } else {
@@ -968,9 +1022,57 @@
         if (!Array.isArray(merged.customAdjustments)) {
           merged.customAdjustments = [createEmptyCustomAdj()];
         }
+        // 相容舊版紀錄：若尚未有 leaveDates 欄位，保留 null 以沿用舊版手動天數；新版一律為陣列
+        if (merged.leaveDates !== null && !Array.isArray(merged.leaveDates)) {
+          merged.leaveDates = [];
+        }
         state.allInputs[state.payMonth] = merged;
       }
       return state.allInputs[state.payMonth];
+    }
+
+    // 依已選取的特休日期陣列，自動過濾非當班日並同步早班／夜班／紅字特休天數
+    function syncLeaveCountsFromDates(inp, sched) {
+      if (!Array.isArray(inp.leaveDates)) return false;
+
+      const dayMap = new Map(sched.days.map((d) => [d.dd, d]));
+      const validSet = new Set();
+      let leaveDay = 0;
+      let leaveNight = 0;
+      let leaveDayRed = 0;
+      let leaveNightRed = 0;
+
+      inp.leaveDates.forEach((rawDd) => {
+        const dd = String(rawDd).padStart(2, '0');
+        const info = dayMap.get(dd);
+        if (!info || info.shift === 'O') return;
+        if (validSet.has(dd)) return;
+        validSet.add(dd);
+
+        if (info.shift === 'D') {
+          if (info.isRed) leaveDayRed += 1;
+          else leaveDay += 1;
+        } else if (info.shift === 'N') {
+          if (info.isRed) leaveNightRed += 1;
+          else leaveNight += 1;
+        }
+      });
+
+      const sortedDates = Array.from(validSet).sort();
+      const changed =
+        sortedDates.length !== inp.leaveDates.length ||
+        sortedDates.some((d, i) => d !== inp.leaveDates[i]) ||
+        inp.leaveDay !== leaveDay ||
+        inp.leaveNight !== leaveNight ||
+        inp.leaveDayRed !== leaveDayRed ||
+        inp.leaveNightRed !== leaveNightRed;
+
+      inp.leaveDates = sortedDates;
+      inp.leaveDay = leaveDay;
+      inp.leaveNight = leaveNight;
+      inp.leaveDayRed = leaveDayRed;
+      inp.leaveNightRed = leaveNightRed;
+      return changed;
     }
 
     // =========================================================================
@@ -985,6 +1087,9 @@
       const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
       const sched = getMonthScheduleData(workY, workM);
       const inp = getCurrentMonthInputs();
+      if (Array.isArray(inp.leaveDates)) {
+        syncLeaveCountsFromDates(inp, sched);
+      }
       const s = state.settings;
 
       const baseSalary = Math.max(0, parseFloat(s.baseSalary) || 0);
@@ -1200,16 +1305,20 @@
       const sched = getMonthScheduleData(workY, workM);
       const inp = getCurrentMonthInputs();
 
-      // 紅字特休防呆：無紅字當班時強制歸零，有當班時不得超過該班別紅字當班天數
-      const noRedDay = sched.redOnShiftDay === 0;
-      const noRedNight = sched.redOnShiftNight === 0;
-      if (inp.leaveDayRed > sched.redOnShiftDay) {
-        inp.leaveDayRed = sched.redOnShiftDay;
-        scheduleSave('INPUTS');
-      }
-      if (inp.leaveNightRed > sched.redOnShiftNight) {
-        inp.leaveNightRed = sched.redOnShiftNight;
-        scheduleSave('INPUTS');
+      // 同步特休日期與早／夜班天數（自動過濾換班別後變成休假日的日期）
+      if (Array.isArray(inp.leaveDates)) {
+        if (syncLeaveCountsFromDates(inp, sched)) {
+          scheduleSave('INPUTS');
+        }
+      } else {
+        if (inp.leaveDayRed > sched.redOnShiftDay) {
+          inp.leaveDayRed = sched.redOnShiftDay;
+          scheduleSave('INPUTS');
+        }
+        if (inp.leaveNightRed > sched.redOnShiftNight) {
+          inp.leaveNightRed = sched.redOnShiftNight;
+          scheduleSave('INPUTS');
+        }
       }
 
       document.getElementById('inputsSectionTitle').textContent = `${workM}月請假與加班天數`;
@@ -1240,28 +1349,7 @@
 
       document.getElementById('inputsOvertime').innerHTML = overtimeRows.join('');
 
-      document.getElementById('inputsLeave').innerHTML = [
-        createStepperRow({ key: 'leaveDay', label: `${workM}月特休天數 (早)`, val: inp.leaveDay, step: 1 }),
-        createStepperRow({ key: 'leaveNight', label: `${workM}月特休天數 (夜)`, val: inp.leaveNight, step: 1 }),
-        createStepperRow({
-          key: 'leaveDayRed',
-          label: `${workM}月紅字特休天數 (早)`,
-          val: inp.leaveDayRed,
-          step: 1,
-          max: sched.redOnShiftDay,
-          disabled: noRedDay,
-          note: noRedDay ? '本月無紅字早班當班' : `上限 ${sched.redOnShiftDay} 天`,
-        }),
-        createStepperRow({
-          key: 'leaveNightRed',
-          label: `${workM}月紅字特休天數 (夜)`,
-          val: inp.leaveNightRed,
-          step: 1,
-          max: sched.redOnShiftNight,
-          disabled: noRedNight,
-          note: noRedNight ? '本月無紅字夜班當班' : `上限 ${sched.redOnShiftNight} 天`,
-        }),
-      ].join('');
+      renderLeaveSummary();
 
       document.getElementById('inputsDisaster').innerHTML = [
         createStepperRow({ key: 'disasterDay', label: `${workM}月天災天數 (早)`, val: inp.disasterDay, step: 1 }),
@@ -1275,6 +1363,140 @@
       if (iraDcaInputEl) iraDcaInputEl.value = inp.iraDcaAmount ?? '';
 
       renderCustomAdjustments();
+    }
+
+    // 渲染特休按鈕與已選取日期摘要
+    function renderLeaveSummary() {
+      const container = document.getElementById('inputsLeave');
+      if (!container) return;
+
+      const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
+      const sched = getMonthScheduleData(workY, workM);
+      const inp = getCurrentMonthInputs();
+      const dayMap = new Map(sched.days.map((d) => [d.dd, d]));
+
+      const totalDay = (parseFloat(inp.leaveDay) || 0) + (parseFloat(inp.leaveDayRed) || 0);
+      const totalNight = (parseFloat(inp.leaveNight) || 0) + (parseFloat(inp.leaveNightRed) || 0);
+      const totalLeave = totalDay + totalNight;
+      const selectedDates = Array.isArray(inp.leaveDates) ? inp.leaveDates : [];
+
+      let summaryHtml = '<div class="text-xs text-zinc-400">尚未選取特休日期</div>';
+      if (totalLeave > 0) {
+        const pillsHtml = selectedDates.length > 0
+          ? `<div class="flex flex-wrap gap-1.5 mt-2">${selectedDates.map((dd) => {
+              const info = dayMap.get(dd);
+              const shiftLabel = info && info.shift === 'N' ? '夜' : '早';
+              const pillColor = info && info.shift === 'N'
+                ? 'bg-purple-500/20 text-purple-200 border-purple-400/35'
+                : 'bg-sky-500/20 text-sky-200 border-sky-400/35';
+              const redDot = info && info.isRed
+                ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>'
+                : '';
+              return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[11px] font-semibold tabular-nums ${pillColor}">${redDot}${workM}/${dd} ${shiftLabel}</span>`;
+            }).join('')}</div>`
+          : '';
+
+        summaryHtml = `
+          <div class="text-xs font-semibold text-emerald-300 tabular-nums">已選 ${totalLeave} 天（早班 ${totalDay} 天 / 夜班 ${totalNight} 天）</div>
+          ${pillsHtml}
+        `;
+      }
+
+      container.innerHTML = `
+        <button id="btnOpenLeaveModal" type="button" class="w-full py-3 px-4 rounded-2xl bg-sky-500/15 border border-sky-400/35 text-sky-300 font-bold text-sm flex items-center justify-center gap-2 active:bg-sky-500/25 transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+          <span>選取特休日期</span>
+        </button>
+        <div id="leaveSummaryBox" class="bg-black/40 rounded-2xl px-3.5 py-2.5 border border-white/5">
+          ${summaryHtml}
+        </div>
+      `;
+    }
+
+    // 開啟／關閉／渲染浮出式特休小月曆 Modal
+    function openLeaveModal() {
+      const modal = document.getElementById('leaveCalendarModal');
+      if (!modal) return;
+      const inp = getCurrentMonthInputs();
+      if (!Array.isArray(inp.leaveDates)) {
+        inp.leaveDates = [];
+      }
+      renderLeaveModal();
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLeaveModal() {
+      const modal = document.getElementById('leaveCalendarModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+
+    function renderLeaveModal() {
+      const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
+      const sched = getMonthScheduleData(workY, workM);
+      const inp = getCurrentMonthInputs();
+      const team = state.settings.shiftTeam || 'C';
+
+      if (Array.isArray(inp.leaveDates)) {
+        syncLeaveCountsFromDates(inp, sched);
+      }
+      const selectedSet = new Set(Array.isArray(inp.leaveDates) ? inp.leaveDates : []);
+
+      document.getElementById('leaveModalTitle').textContent = `${workY}年 ${workM}月 班表（${team}班）`;
+
+      const cells = [];
+      for (let i = 0; i < sched.firstWeekday; i++) {
+        cells.push('<div class="h-14"></div>');
+      }
+
+      sched.days.forEach((d) => {
+        const isOff = d.shift === 'O';
+        const isSelected = !isOff && selectedSet.has(d.dd);
+        const redDot = d.isRed
+          ? '<span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-500"></span>'
+          : '';
+
+        if (isOff) {
+          cells.push(`
+            <button type="button" disabled class="relative h-14 rounded-2xl border border-white/5 bg-zinc-900/70 opacity-50 cursor-not-allowed flex flex-col items-center justify-between py-1.5 px-1">
+              ${redDot}
+              <span class="text-xs font-bold tabular-nums text-zinc-500">${d.day}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-zinc-800 text-zinc-500">休</span>
+            </button>
+          `);
+          return;
+        }
+
+        let cellClass = '';
+        let badgeHtml = '';
+        if (isSelected) {
+          cellClass = 'bg-emerald-500/25 border-emerald-400 ring-1 ring-emerald-400/60';
+          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-emerald-500 text-black">特休</span>';
+        } else if (d.shift === 'D') {
+          cellClass = 'bg-sky-500/15 border-sky-400/35';
+          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-sky-500/25 text-sky-300">早</span>';
+        } else {
+          cellClass = 'bg-purple-500/15 border-purple-400/35';
+          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-purple-500/25 text-purple-300">夜</span>';
+        }
+
+        cells.push(`
+          <button type="button" data-leave-day="${d.dd}" class="relative h-14 rounded-2xl border ${cellClass} flex flex-col items-center justify-between py-1.5 px-1 active:scale-95 transition">
+            ${redDot}
+            <span class="text-xs font-bold tabular-nums ${isSelected ? 'text-emerald-200' : 'text-white'}">${d.day}</span>
+            ${badgeHtml}
+          </button>
+        `);
+      });
+
+      document.getElementById('leaveModalGrid').innerHTML = cells.join('');
+
+      const totalDay = (parseFloat(inp.leaveDay) || 0) + (parseFloat(inp.leaveDayRed) || 0);
+      const totalNight = (parseFloat(inp.leaveNight) || 0) + (parseFloat(inp.leaveNightRed) || 0);
+      const totalLeave = totalDay + totalNight;
+      document.getElementById('leaveModalCountText').textContent = `已選 ${totalLeave} 天：早 ${totalDay} / 夜 ${totalNight}`;
     }
 
     function escapeAttr(str) {
@@ -1661,13 +1883,63 @@
 
     function bindEvents() {
       // 頂部月份切換
-      document.getElementById('btnPrevMonth').addEventListener('click', () => shiftPayMonth(-1));
-      document.getElementById('btnNextMonth').addEventListener('click', () => shiftPayMonth(1));
+      document.getElementById('btnPrevMonth').addEventListener('click', () => {
+        closeLeaveModal();
+        shiftPayMonth(-1);
+      });
+      document.getElementById('btnNextMonth').addEventListener('click', () => {
+        closeLeaveModal();
+        shiftPayMonth(1);
+      });
       document.getElementById('monthPicker').addEventListener('change', (e) => {
         if (e.target.value) {
+          closeLeaveModal();
           state.payMonth = e.target.value;
           renderAll();
         }
+      });
+
+      // 特休日期選取小月曆 Modal 事件
+      document.getElementById('inputsLeave').addEventListener('click', (e) => {
+        if (e.target.closest('#btnOpenLeaveModal')) {
+          openLeaveModal();
+        }
+      });
+      document.getElementById('leaveModalBackdrop').addEventListener('click', closeLeaveModal);
+      document.getElementById('btnCloseLeaveModal').addEventListener('click', closeLeaveModal);
+      document.getElementById('btnConfirmLeaveDates').addEventListener('click', closeLeaveModal);
+      document.getElementById('btnClearLeaveDates').addEventListener('click', () => {
+        const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
+        const sched = getMonthScheduleData(workY, workM);
+        const inp = getCurrentMonthInputs();
+        inp.leaveDates = [];
+        syncLeaveCountsFromDates(inp, sched);
+        saveState('INPUTS');
+        renderLeaveModal();
+        renderLeaveSummary();
+        renderCalc();
+      });
+      document.getElementById('leaveModalGrid').addEventListener('click', (e) => {
+        const cell = e.target.closest('button[data-leave-day]');
+        if (!cell || cell.disabled) return;
+        const dd = cell.dataset.leaveDay;
+        const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
+        const sched = getMonthScheduleData(workY, workM);
+        const inp = getCurrentMonthInputs();
+        if (!Array.isArray(inp.leaveDates)) {
+          inp.leaveDates = [];
+        }
+        const idx = inp.leaveDates.indexOf(dd);
+        if (idx >= 0) {
+          inp.leaveDates.splice(idx, 1);
+        } else {
+          inp.leaveDates.push(dd);
+        }
+        syncLeaveCountsFromDates(inp, sched);
+        saveState('INPUTS');
+        renderLeaveModal();
+        renderLeaveSummary();
+        renderCalc();
       });
 
       // ABCD 班別切換
@@ -1833,6 +2105,7 @@
       document.getElementById('btnResetMonthInputs').addEventListener('click', () => {
         state.allInputs[state.payMonth] = {
           ...DEFAULT_MONTH_INPUTS,
+          leaveDates: [],
           customAdjustments: [createEmptyCustomAdj()],
         };
         saveState('INPUTS');
@@ -1932,6 +2205,7 @@
           settingsSnapshot: { ...state.settings },
           inputsSnapshot: {
             ...currentInp,
+            leaveDates: Array.isArray(currentInp.leaveDates) ? [...currentInp.leaveDates] : null,
             customAdjustments: cloneCustomAdjustments(currentInp.customAdjustments),
           },
         };
@@ -2006,6 +2280,9 @@
           state.allInputs[state.payMonth] = {
             ...DEFAULT_MONTH_INPUTS,
             ...rec.inputsSnapshot,
+            leaveDates: Array.isArray(rec.inputsSnapshot.leaveDates)
+              ? [...rec.inputsSnapshot.leaveDates]
+              : null,
             customAdjustments: cloneCustomAdjustments(rec.inputsSnapshot.customAdjustments),
           };
           saveState('INPUTS');
