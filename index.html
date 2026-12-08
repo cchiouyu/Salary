@@ -166,6 +166,18 @@
             <input id="setDutyAllowance" type="number" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
           </label>
         </div>
+
+        <!-- 有無環境津貼勾選 -->
+        <label for="setHasEnvAllowance" class="flex items-center justify-between gap-3 bg-black/45 rounded-2xl px-3.5 py-2.5 border border-white/10 cursor-pointer active:bg-white/5 transition">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-white">有無環境津貼</div>
+            <div class="text-[11px] text-zinc-400 mt-0.5">$80/天</div>
+          </div>
+          <div class="relative inline-flex items-center shrink-0">
+            <input id="setHasEnvAllowance" type="checkbox" checked class="sr-only peer" />
+            <div class="w-11 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-iosBlue transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+          </div>
+        </label>
       </div>
 
       <!-- 可折疊勞健保設定區（位於基本薪資設定下方，不含自動計算之福利金） -->
@@ -527,6 +539,7 @@
       baseSalary: '',
       certAllowance: '',
       dutyAllowance: '',
+      hasEnvAllowance: true,
       yearEndMonths: '',
       annualBonusMonths: '',
       laborIns: 1145,
@@ -997,8 +1010,9 @@
       const allowanceTotal = allowanceDay + allowanceNight;
 
       // 輪班津貼與環境津貼
+      const hasEnvAllowance = s.hasEnvAllowance !== false;
       const shiftAllowance = allowanceDay * 100 + allowanceNight * 540;
-      const envAllowance = allowanceTotal * 80;
+      const envAllowance = hasEnvAllowance ? allowanceTotal * 80 : 0;
 
       // 時薪：先四捨五入至小數點後第 2 位，再乘以各項加班倍率與時數
       const hourlyRaw = (fixedSalaryBase * (14 / 12) + shiftAllowance + envAllowance) / 240;
@@ -1546,6 +1560,7 @@
       document.getElementById('setBaseSalary').value = s.baseSalary ?? '';
       document.getElementById('setCertAllowance').value = s.certAllowance ?? '';
       document.getElementById('setDutyAllowance').value = s.dutyAllowance ?? '';
+      document.getElementById('setHasEnvAllowance').checked = s.hasEnvAllowance !== false;
       document.getElementById('setYearEndMonths').value = s.yearEndMonths ?? '';
       document.getElementById('setAnnualBonusMonths').value = s.annualBonusMonths ?? '';
       document.getElementById('setLaborIns').value = s.laborIns ?? 1145;
@@ -1629,6 +1644,13 @@
         el.addEventListener('input', handleUpdate);
         el.addEventListener('change', handleUpdate);
         el.addEventListener('blur', handleUpdate);
+      });
+
+      // 有無環境津貼切換
+      document.getElementById('setHasEnvAllowance').addEventListener('change', (e) => {
+        state.settings.hasEnvAllowance = e.target.checked;
+        saveState('SETTINGS');
+        renderCalc();
       });
 
       // 年終與年分紅月數
