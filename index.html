@@ -36,17 +36,19 @@
   </script>
 
   <style>
-    * {
+    *, *::before, *::after {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
     html, body {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
       background-color: #000000;
       color: #F5F5F7;
       overscroll-behavior-y: none;
-    }
-    body {
-      overflow-x: clip;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
@@ -76,8 +78,8 @@
 <body class="bg-iosBg text-white font-sans antialiased selection:bg-iosBlue/30">
 
   <!-- 頂部固定導覽列與發薪月份切換器 -->
-  <header class="fixed top-0 inset-x-0 z-40 bg-[#0B0B0D]/95 backdrop-blur-md border-b border-white/10 safe-top">
-    <div class="max-w-md mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+  <header class="fixed top-0 left-0 right-0 w-full max-w-full z-40 bg-[#0B0B0D]/95 backdrop-blur-md border-b border-white/10 safe-top">
+    <div class="w-full max-w-md mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <h1 class="text-lg font-bold tracking-tight text-white truncate">薪資試算</h1>
       </div>
@@ -95,10 +97,10 @@
   </header>
 
   <!-- 主要內容區 -->
-  <main class="max-w-md mx-auto px-4 main-pad-top main-pad-bottom space-y-4">
+  <main class="w-full max-w-md mx-auto px-4 main-pad-top main-pad-bottom space-y-4 overflow-x-hidden">
 
     <!-- ==================== 分頁 1：試算 ==================== -->
-    <section id="tab-calc" class="space-y-4">
+    <section id="tab-calc" class="w-full max-w-full min-w-0 space-y-4">
       <!-- 基本薪資設定（ABCD班別、底薪、認證津貼、職務加給等寬三欄並列） -->
       <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
         <div>
@@ -136,11 +138,11 @@
       <!-- 可折疊勞健保扣項參數設定區（位於基本薪資設定下方，不含自動計算之福利金） -->
       <div class="rounded-3xl bg-iosCard border border-white/10 overflow-hidden">
         <button id="btnToggleSettings" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5 transition">
-          <div>
+          <div class="min-w-0">
             <div class="text-sm font-bold text-white">勞健保與扣項參數設定</div>
             <div id="settingsPreviewText" class="text-[11px] text-zinc-400 mt-0.5 tabular-nums">勞保 $1,145 ｜ 健保 $1,244</div>
           </div>
-          <svg id="settingsChevron" class="w-5 h-5 text-zinc-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          <svg id="settingsChevron" class="w-5 h-5 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </button>
 
         <div id="settingsBody" class="hidden px-4 pb-4 pt-1 space-y-3 border-t border-white/10">
@@ -333,15 +335,15 @@
     </section>
 
     <!-- ==================== 分頁 2：班表 ==================== -->
-    <section id="tab-calendar" class="space-y-4 hidden">
+    <section id="tab-calendar" class="w-full max-w-full min-w-0 space-y-4 hidden">
       <!-- 班表統計卡片 -->
       <div class="rounded-3xl bg-iosCard border border-white/10 p-4">
-        <div class="flex items-center justify-between mb-3">
-          <div>
-            <h2 id="calTitle" class="text-base font-bold text-white">2026年11月 C班 班表</h2>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="min-w-0">
+            <h2 id="calTitle" class="text-base font-bold text-white truncate">2026年11月 C班 班表</h2>
             <p class="text-xs text-zinc-400 mt-0.5">點擊任意日期可手動切換「國定假日紅字」</p>
           </div>
-          <button id="btnResetHolidays" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-iosCard2 text-zinc-200 border border-white/10 active:bg-white/10">重設紅字</button>
+          <button id="btnResetHolidays" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-iosCard2 text-zinc-200 border border-white/10 shrink-0 active:bg-white/10">重設紅字</button>
         </div>
 
         <div class="grid grid-cols-4 gap-2 text-center">
@@ -394,25 +396,25 @@
     </section>
 
     <!-- ==================== 分頁 3：紀錄 ==================== -->
-    <section id="tab-records" class="space-y-4 hidden">
-      <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-white">已儲存的薪資紀錄</h2>
-            <p class="text-xs text-zinc-400 mt-0.5">點擊紀錄卡片可立即載回「試算」頁檢視</p>
+    <section id="tab-records" class="w-full max-w-full min-w-0 space-y-4 hidden">
+      <div class="w-full max-w-full overflow-hidden rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0 flex-1">
+            <h2 class="text-base font-bold text-white truncate">已儲存的薪資紀錄</h2>
+            <p class="text-xs text-zinc-400 mt-0.5 break-words">點擊紀錄卡片可立即載回「試算」頁檢視</p>
           </div>
-          <span id="recordCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-zinc-200 tabular-nums">0 筆</span>
+          <span id="recordCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-zinc-200 tabular-nums shrink-0 whitespace-nowrap">0 筆</span>
         </div>
-        <div id="historyList" class="space-y-2.5"></div>
+        <div id="historyList" class="w-full max-w-full min-w-0 space-y-2.5"></div>
       </div>
 
       <!-- 加入 iPhone 主畫面教學卡片 -->
-      <div class="rounded-3xl bg-gradient-to-br from-blue-950/50 to-iosCard border border-blue-500/20 p-4 space-y-2">
-        <div class="flex items-center gap-2 text-iosBlue font-bold text-sm">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-          如何加入 iPhone 主畫面當 App 用？
+      <div class="w-full max-w-full overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950/50 to-iosCard border border-blue-500/20 p-4 space-y-2">
+        <div class="flex items-center gap-2 text-iosBlue font-bold text-sm min-w-0">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+          <span class="break-words">如何加入 iPhone 主畫面當 App 用？</span>
         </div>
-        <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+        <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed break-words">
           <li>使用 iPhone 的 <strong>Safari 瀏覽器</strong>開啟此網頁。</li>
           <li>點擊畫面底部正中央的 <strong>「分享」按鈕</strong>（方框向上箭頭）。</li>
           <li>往下滑動選單，點擊 <strong>「加入主畫面」</strong>並按右上角「新增」。</li>
@@ -424,8 +426,8 @@
   </main>
 
   <!-- 底部 iOS 分頁導覽列 -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#161618]/95 backdrop-blur-md border-t border-white/10 safe-bottom">
-    <div class="max-w-md mx-auto grid grid-cols-3 pt-2 pb-1">
+  <nav class="fixed bottom-0 left-0 right-0 w-full max-w-full z-40 bg-[#161618]/95 backdrop-blur-md border-t border-white/10 safe-bottom">
+    <div class="w-full max-w-md mx-auto grid grid-cols-3 pt-2 pb-1">
       <button type="button" data-tab="calc" class="nav-btn flex flex-col items-center gap-1 py-1 text-iosBlue">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
         <span class="text-[10px] font-semibold">試算</span>
@@ -1315,22 +1317,22 @@
 
       listEl.innerHTML = state.records
         .map((rec, idx) => `
-          <div data-load-record="${idx}" class="rounded-2xl bg-black/45 border border-white/10 p-3.5 flex items-center justify-between gap-3 active:bg-white/5 transition cursor-pointer">
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
+          <div data-load-record="${idx}" class="w-full max-w-full overflow-hidden rounded-2xl bg-black/45 border border-white/10 p-3.5 flex items-center justify-between gap-2.5 active:bg-white/5 transition cursor-pointer">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-sm font-bold text-white tabular-nums">${rec.payMonth} 發薪</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">${rec.team || 'C'}班</span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">${rec.team || 'C'}班</span>
               </div>
-              <div class="text-[11px] text-zinc-400 mt-1 tabular-nums">
+              <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
                 計薪 ${rec.workLabel} ｜ 當班出勤 ${rec.actualTotal} 天
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <div class="text-right">
-                <div class="text-sm font-extrabold text-emerald-400 tabular-nums">$${fmt(rec.netPay)}</div>
-                <div class="text-[10px] text-zinc-500 tabular-nums">${rec.savedAt || ''}</div>
+                <div class="text-sm font-extrabold text-emerald-400 tabular-nums whitespace-nowrap">$${fmt(rec.netPay)}</div>
+                <div class="text-[10px] text-zinc-500 tabular-nums whitespace-nowrap">${rec.savedAt || ''}</div>
               </div>
-              <button type="button" data-delete-record="${idx}" aria-label="刪除紀錄" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center active:bg-rose-500/25">
+              <button type="button" data-delete-record="${idx}" aria-label="刪除紀錄" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 shrink-0 flex items-center justify-center active:bg-rose-500/25">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
             </div>
