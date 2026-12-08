@@ -479,18 +479,32 @@
         <div id="historyList" class="w-full max-w-full min-w-0 space-y-2.5"></div>
       </div>
 
-      <!-- 加入 iPhone 主畫面教學卡片 -->
-      <div class="w-full max-w-full overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950/50 to-iosCard border border-blue-500/20 p-4 space-y-2">
+      <!-- 加入手機主畫面教學卡片（支援 iPhone 與 Android） -->
+      <div class="w-full max-w-full overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950/50 to-iosCard border border-blue-500/20 p-4 space-y-3">
         <div class="flex items-center gap-2 text-iosBlue font-bold text-sm min-w-0">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-          <span class="break-words">如何加入 iPhone 主畫面當 App 用？</span>
+          <span class="break-words">如何加入手機主畫面當 App 用？</span>
         </div>
-        <ol class="text-xs text-zinc-300 space-y-1.5 list-decimal list-inside leading-relaxed break-words">
-          <li>使用 iPhone 的 <strong>Safari 瀏覽器</strong>開啟此網頁。</li>
-          <li>點擊畫面底部正中央的 <strong>「分享」按鈕</strong>（方框向上箭頭）。</li>
-          <li>往下滑動選單，點擊 <strong>「加入主畫面」</strong>並按右上角「新增」。</li>
-          <li>之後直接從桌面點開，即可享有全螢幕 App 體驗且資料自動留存。</li>
-        </ol>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-white">iPhone（Safari）</div>
+          <ol class="text-xs text-zinc-300 space-y-1 list-decimal list-inside leading-relaxed break-words">
+            <li>使用 <strong>Safari 瀏覽器</strong>開啟此網頁。</li>
+            <li>點擊底部正中央的 <strong>「分享」按鈕</strong>（方框向上箭頭）。</li>
+            <li>往下滑點選 <strong>「加入主畫面」</strong>並按右上角「新增」。</li>
+          </ol>
+        </div>
+
+        <div class="pt-2.5 border-t border-white/10 space-y-1.5">
+          <div class="text-xs font-bold text-emerald-400">Android（Chrome）</div>
+          <ol class="text-xs text-zinc-300 space-y-1 list-decimal list-inside leading-relaxed break-words">
+            <li>使用 <strong>Chrome 瀏覽器</strong>開啟此網頁。</li>
+            <li>點擊右上角的 <strong>「⋮」選單按鈕</strong>。</li>
+            <li>點選 <strong>「加到主畫面」</strong>（或「安裝應用程式」）並按「新增」。</li>
+          </ol>
+        </div>
+
+        <p class="text-[11px] text-zinc-400 pt-1 leading-relaxed break-words">之後直接從桌面點開，即可享有全螢幕 App 體驗且資料自動留存。</p>
       </div>
 
       <!-- 匿名使用人數純數字統計（無文字標籤） -->
@@ -1768,7 +1782,7 @@
           <div data-load-record="${idx}" class="w-full max-w-full overflow-hidden rounded-2xl bg-black/45 border border-white/10 p-3.5 flex items-center justify-between gap-2.5 active:bg-white/5 transition cursor-pointer">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm font-bold text-white tabular-nums">${escapeAttr(rec.payMonth)} 發薪</span>
+                <span class="text-sm font-bold text-white tabular-nums whitespace-nowrap">${escapeAttr(rec.payMonth)} 發薪</span>
                 <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">${escapeAttr(rec.team || 'C')}班</span>
               </div>
               <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
@@ -1779,15 +1793,6 @@
               <div class="text-right">
                 <div class="text-sm font-extrabold ${netColor} tabular-nums whitespace-nowrap">${netDisplay}</div>
                 <div class="text-[10px] text-zinc-500 tabular-nums whitespace-nowrap">${escapeAttr(rec.savedAt || '')}</div>
-              </div>
-              <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
-                計薪 ${rec.workLabel} ｜ 當班出勤 ${rec.actualTotal} 天
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="text-right">
-                <div class="text-sm font-extrabold ${netColor} tabular-nums whitespace-nowrap">${netDisplay}</div>
-                <div class="text-[10px] text-zinc-500 tabular-nums whitespace-nowrap">${rec.savedAt || ''}</div>
               </div>
               <button type="button" data-delete-record="${idx}" aria-label="刪除紀錄" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 shrink-0 flex items-center justify-center active:bg-rose-500/25">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
