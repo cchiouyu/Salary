@@ -279,6 +279,33 @@
         </div>
       </div>
 
+      <!-- 計薪月 IRA/DCA（計算 5% 稅額補貼用，不納入實領薪資） -->
+      <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="iraDcaTitle" class="text-sm font-bold text-white shrink-0">11月IRA/DCA</h2>
+          <div class="flex-1 max-w-[168px] flex items-center gap-1.5 bg-black/50 rounded-xl border border-white/10 focus-within:border-iosBlue px-3 py-1.5 transition">
+            <span class="text-xs text-zinc-500 shrink-0">$</span>
+            <input id="inputIraDca" type="number" min="0" inputmode="numeric" placeholder="請輸入金額" class="w-full min-w-0 bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 text-right focus:outline-none tabular-nums" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <p class="text-[11px] text-zinc-400">選填。計算稅額補貼用，不納入實領薪資。</p>
+          <span id="valTaxSubsidyPreview" class="text-[11px] font-semibold text-zinc-500 tabular-nums shrink-0">稅額補貼 +$0</span>
+        </div>
+      </div>
+
+      <!-- 未列出的加扣項（可自由增減多筆） -->
+      <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-white">未列出的加扣項</h2>
+            <p class="text-[11px] text-zinc-400 mt-0.5">稅額、節日禮金等項目</p>
+          </div>
+          <button id="btnAddCustomAdj" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-iosBlue/20 text-iosBlue border border-iosBlue/30 font-semibold shrink-0 active:opacity-70">+ 新增項目</button>
+        </div>
+        <div id="customAdjList" class="space-y-2.5"></div>
+      </div>
+
       <!-- 年終與年分紅試算 -->
       <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
         <div class="flex items-center justify-between">
@@ -326,18 +353,6 @@
             <span id="valBonusNet" class="text-amber-400 tabular-nums">$0</span>
           </div>
         </div>
-      </div>
-
-      <!-- 未列出的加扣項（可自由增減多筆） -->
-      <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0">
-            <h2 class="text-sm font-bold text-white">未列出的加扣項</h2>
-            <p class="text-[11px] text-zinc-400 mt-0.5">稅額補貼、節日禮金等項目</p>
-          </div>
-          <button id="btnAddCustomAdj" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-iosBlue/20 text-iosBlue border border-iosBlue/30 font-semibold shrink-0 active:opacity-70">+ 新增項目</button>
-        </div>
-        <div id="customAdjList" class="space-y-2.5"></div>
       </div>
 
       <!-- 應發明細表 -->
@@ -521,6 +536,7 @@
       leaveNightRed: 0,
       disasterDay: 0,
       disasterNight: 0,
+      iraDcaAmount: '',
       customAdjustments: null,
     };
 
@@ -1007,6 +1023,10 @@
       const bonusTax = bonusTotal > 0 ? Math.round(bonusTotal * 0.05) : 0;
       const bonusNet = bonusTotal - bonusTax;
 
+      // 計薪月 IRA/DCA 稅額補貼（5%，IRA/DCA 本身不納入實領薪資）
+      const iraDcaAmount = Math.max(0, parseFloat(inp.iraDcaAmount) || 0);
+      const taxSubsidy = iraDcaAmount > 0 ? Math.round(iraDcaAmount * 0.05) : 0;
+
       // 未列出的加扣項（防呆避免 NaN）
       const customAdjArr = Array.isArray(inp.customAdjustments) ? inp.customAdjustments : [];
       const customAddItems = [];
@@ -1043,6 +1063,7 @@
         springFestivalBonusPay +
         yearEndPay +
         annualBonusPay +
+        taxSubsidy +
         customAddTotal;
 
       // 應扣項目
@@ -1091,6 +1112,8 @@
         bonusTotal,
         bonusTax,
         bonusNet,
+        iraDcaAmount,
+        taxSubsidy,
         customAddItems,
         customDeductItems,
         customAddTotal,
@@ -1212,6 +1235,12 @@
         createStepperRow({ key: 'disasterNight', label: `${workM}月天災天數 (夜)`, val: inp.disasterNight, step: 1 }),
       ].join('');
 
+      // 同步計薪月 IRA/DCA 標題與金額
+      const iraDcaTitleEl = document.getElementById('iraDcaTitle');
+      if (iraDcaTitleEl) iraDcaTitleEl.textContent = `${workM}月IRA/DCA`;
+      const iraDcaInputEl = document.getElementById('inputIraDca');
+      if (iraDcaInputEl) iraDcaInputEl.value = inp.iraDcaAmount ?? '';
+
       renderCustomAdjustments();
     }
 
@@ -1247,7 +1276,7 @@
         return `
           <div data-adj-row="${idx}" class="w-full max-w-full bg-black/40 rounded-2xl p-2.5 border border-white/5 space-y-2">
             <div class="flex items-center gap-2 min-w-0">
-              <input type="text" data-adj-name="${idx}" value="${escapeAttr(item.name)}" placeholder="項目名稱（選填，如稅額補貼）" class="flex-1 min-w-0 bg-black/50 rounded-xl border border-white/10 px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-iosBlue" />
+              <input type="text" data-adj-name="${idx}" value="${escapeAttr(item.name)}" placeholder="項目名稱（選填，如中秋禮金）" class="flex-1 min-w-0 bg-black/50 rounded-xl border border-white/10 px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-iosBlue" />
               <button type="button" data-adj-delete="${idx}" aria-label="刪除此項" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 shrink-0 flex items-center justify-center active:bg-rose-500/25 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
@@ -1325,6 +1354,14 @@
       document.getElementById('valBonusTax').textContent = `-$${fmt(c.bonusTax)}`;
       document.getElementById('valBonusNet').textContent = `$${fmt(c.bonusNet)}`;
 
+      // 更新 IRA/DCA 稅額補貼即時預覽
+      const taxSubEl = document.getElementById('valTaxSubsidyPreview');
+      if (taxSubEl) {
+        taxSubEl.textContent = `稅額補貼 +$${fmt(c.taxSubsidy)}`;
+        taxSubEl.classList.toggle('text-emerald-400', c.taxSubsidy > 0);
+        taxSubEl.classList.toggle('text-zinc-500', c.taxSubsidy <= 0);
+      }
+
       // 應發明細
       const grossRows = [
         { label: '底薪', val: c.baseSalary },
@@ -1341,6 +1378,7 @@
         ...(c.sched.springFestivalDaysTotal > 0 || c.springFestivalBonusPay > 0
           ? [{ label: '春節出勤紅包', val: c.springFestivalBonusPay }]
           : []),
+        ...(c.taxSubsidy > 0 ? [{ label: '稅額補貼', val: c.taxSubsidy }] : []),
         { label: '年終', val: c.yearEndPay },
         { label: '年分紅', val: c.annualBonusPay },
         ...c.customAddItems,
@@ -1705,6 +1743,20 @@
         renderCalc();
         showToast('已歸零本月出勤調整');
       });
+
+      // 計薪月 IRA/DCA 金額輸入
+      const iraDcaInputEl = document.getElementById('inputIraDca');
+      if (iraDcaInputEl) {
+        const handleIraDcaUpdate = () => {
+          const inp = getCurrentMonthInputs();
+          inp.iraDcaAmount = iraDcaInputEl.value.trim();
+          scheduleSave('INPUTS');
+          renderCalc();
+        };
+        iraDcaInputEl.addEventListener('input', handleIraDcaUpdate);
+        iraDcaInputEl.addEventListener('change', handleIraDcaUpdate);
+        iraDcaInputEl.addEventListener('blur', handleIraDcaUpdate);
+      }
 
       // 未列出的加扣項：新增 / 切換增加扣除 / 刪除 / 輸入金額與名稱
       document.getElementById('btnAddCustomAdj').addEventListener('click', () => {
