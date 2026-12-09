@@ -317,7 +317,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h2 class="text-sm font-bold text-white">未列出的加扣項</h2>
-            <p class="text-[11px] text-zinc-400 mt-0.5">稅額、節日禮金等項目</p>
+            <p class="text-[11px] text-zinc-400 mt-0.5">稅額、生日禮金等項目</p>
           </div>
           <button id="btnAddCustomAdj" type="button" class="text-xs px-3 py-1.5 rounded-xl bg-iosBlue/20 text-iosBlue border border-iosBlue/30 font-semibold shrink-0 active:opacity-70">+ 新增項目</button>
         </div>
@@ -537,14 +537,14 @@
   </div>
 
   <!-- 浮出式特休日期選取小月曆 Modal -->
-  <div id="leaveCalendarModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-3 sm:p-4">
+  <div id="leaveCalendarModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-3 sm:p-4 overscroll-contain">
     <!-- 半透明背景遮罩（點擊可關閉） -->
-    <div id="leaveModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div id="leaveModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm touch-none"></div>
 
     <!-- 月曆卡片本體 -->
-    <div class="relative z-10 w-full max-w-md rounded-3xl bg-[#1C1C1E] border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh]">
+    <div class="relative z-10 w-full max-w-md rounded-3xl bg-[#1C1C1E] border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88dvh] overscroll-contain">
       <!-- 頂部標題與關閉按鈕 -->
-      <div class="px-4 pt-4 pb-3 border-b border-white/10 flex items-center justify-between gap-2">
+      <div class="px-4 pt-4 pb-3 border-b border-white/10 flex items-center justify-between gap-2 touch-none">
         <div class="min-w-0">
           <h3 id="leaveModalTitle" class="text-base font-bold text-white truncate">2026年 11月 班表（C班）</h3>
           <p class="text-[11px] text-zinc-400 mt-0.5">點選早班或夜班日期即可標記為特休</p>
@@ -555,16 +555,16 @@
       </div>
 
       <!-- 圖例列 -->
-      <div class="px-4 py-2 bg-black/30 border-b border-white/5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] text-zinc-300">
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>早班</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>夜班</span>
+      <div class="px-4 py-2 bg-black/30 border-b border-white/5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1 text-[11px] text-zinc-300 touch-none">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-shiftDay"></span>早班</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-shiftNight"></span>夜班</span>
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-zinc-600"></span>休假</span>
-        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>特休</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>特休</span>
         <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span>國定假日</span>
       </div>
 
       <!-- 7 欄月曆網格 -->
-      <div class="p-3 overflow-y-auto">
+      <div class="p-3 overflow-y-auto overscroll-contain">
         <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-zinc-400 pb-2 mb-1.5 border-b border-white/10">
           <div>一</div>
           <div>二</div>
@@ -578,7 +578,7 @@
       </div>
 
       <!-- 底部統計與操作按鈕 -->
-      <div class="px-4 py-3 bg-black/40 border-t border-white/10 space-y-2.5">
+      <div class="px-4 py-3 bg-black/40 border-t border-white/10 space-y-2.5 touch-none">
         <div id="leaveModalCountText" class="text-xs font-semibold text-zinc-200 text-center tabular-nums">已選 0 天：早 0 / 夜 0</div>
         <div class="grid grid-cols-2 gap-2.5">
           <button id="btnClearLeaveDates" type="button" class="py-2.5 rounded-2xl bg-iosCard2 border border-white/10 text-zinc-200 text-xs font-bold active:bg-white/15 transition">清除重選</button>
@@ -1367,8 +1367,8 @@
       renderLeaveSummary();
 
       document.getElementById('inputsDisaster').innerHTML = [
-        createStepperRow({ key: 'disasterDay', label: `${workM}月天災天數 (早)`, val: inp.disasterDay, step: 1 }),
-        createStepperRow({ key: 'disasterNight', label: `${workM}月天災天數 (夜)`, val: inp.disasterNight, step: 1 }),
+        createStepperRow({ key: 'disasterDay', label: `${workM}月天災<span class="text-shiftDay">早班</span>當班天數`, val: inp.disasterDay, step: 1 }),
+        createStepperRow({ key: 'disasterNight', label: `${workM}月天災<span class="text-shiftNight">夜班</span>當班天數`, val: inp.disasterNight, step: 1 }),
       ].join('');
 
       // 同步計薪月 IRA/DCA 標題與金額
@@ -1402,8 +1402,8 @@
               const info = dayMap.get(dd);
               const shiftLabel = info && info.shift === 'N' ? '夜' : '早';
               const pillColor = info && info.shift === 'N'
-                ? 'bg-purple-500/20 text-purple-200 border-purple-400/35'
-                : 'bg-sky-500/20 text-sky-200 border-sky-400/35';
+                ? 'bg-shiftNight/20 text-shiftNight border-shiftNight/30'
+                : 'bg-shiftDay/20 text-shiftDay border-shiftDay/30';
               const redDot = info && info.isRed
                 ? '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span>'
                 : '';
@@ -1412,23 +1412,28 @@
           : '';
 
         summaryHtml = `
-          <div class="text-xs font-semibold text-emerald-300 tabular-nums">已選 ${totalLeave} 天（早班 ${totalDay} 天 / 夜班 ${totalNight} 天）</div>
+          <div class="text-xs font-semibold text-sky-300 tabular-nums">
+            已選 ${totalLeave} 天（早 ${totalDay} / 夜 ${totalNight}）
+          </div>
           ${pillsHtml}
         `;
       }
 
       container.innerHTML = `
-        <button id="btnOpenLeaveModal" type="button" class="w-full py-3 px-4 rounded-2xl bg-sky-500/15 border border-sky-400/35 text-sky-300 font-bold text-sm flex items-center justify-center gap-2 active:bg-sky-500/25 transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-          <span>選取特休日期</span>
-        </button>
-        <div id="leaveSummaryBox" class="bg-black/40 rounded-2xl px-3.5 py-2.5 border border-white/5">
-          ${summaryHtml}
+        <div class="bg-black/40 rounded-2xl p-3 border border-white/5 space-y-2.5">
+          <button id="btnOpenLeaveModal" type="button" class="w-full py-2.5 px-3.5 rounded-xl bg-sky-500/20 border border-sky-400/35 text-sky-300 text-xs font-bold flex items-center justify-center gap-2 active:bg-sky-500/30 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            選取特休日期
+          </button>
+          <div>${summaryHtml}</div>
         </div>
       `;
     }
 
-    // 開啟／關閉／渲染浮出式特休小月曆 Modal
+    let isLeaveModalOpen = false;
+    let leaveModalScrollY = 0;
+
+    // 開啟／關閉／渲染浮出式特休小月曆 Modal（鎖定 iOS 背景捲動並保留原捲動位置）
     function openLeaveModal() {
       const modal = document.getElementById('leaveCalendarModal');
       if (!modal) return;
@@ -1443,17 +1448,33 @@
         renderCalc();
       }
       renderLeaveModal();
+      if (!isLeaveModalOpen) {
+        leaveModalScrollY = window.scrollY || window.pageYOffset || 0;
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.position = 'fixed';
+        document.body.style.top = `-${leaveModalScrollY}px`;
+        document.body.style.left = '0';
+        document.body.style.right = '0';
+        document.body.style.overflow = 'hidden';
+        isLeaveModalOpen = true;
+      }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-      document.body.style.overflow = 'hidden';
     }
 
     function closeLeaveModal() {
       const modal = document.getElementById('leaveCalendarModal');
-      if (!modal) return;
+      if (!modal || !isLeaveModalOpen) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+      document.documentElement.style.overflow = '';
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
       document.body.style.overflow = '';
+      isLeaveModalOpen = false;
+      window.scrollTo(0, leaveModalScrollY);
     }
 
     function renderLeaveModal() {
@@ -1495,20 +1516,20 @@
         let cellClass = '';
         let badgeHtml = '';
         if (isSelected) {
-          cellClass = 'bg-emerald-500/25 border-emerald-400 ring-1 ring-emerald-400/60';
-          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-emerald-500 text-black">特休</span>';
+          cellClass = 'bg-sky-500/25 border-sky-400 ring-1 ring-sky-400/60';
+          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-sky-400 text-black">特休</span>';
         } else if (d.shift === 'D') {
-          cellClass = 'bg-sky-500/15 border-sky-400/35';
-          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-sky-500/25 text-sky-300">早</span>';
+          cellClass = 'bg-shiftDay/15 border-shiftDay/35';
+          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-shiftDay/20 text-shiftDay border border-shiftDay/30">早</span>';
         } else {
-          cellClass = 'bg-purple-500/15 border-purple-400/35';
-          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-purple-500/25 text-purple-300">夜</span>';
+          cellClass = 'bg-shiftNight/15 border-shiftNight/35';
+          badgeHtml = '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md leading-none bg-shiftNight/20 text-shiftNight border border-shiftNight/30">夜</span>';
         }
 
         cells.push(`
           <button type="button" data-leave-day="${d.dd}" class="relative h-14 rounded-2xl border ${cellClass} flex flex-col items-center justify-between py-1.5 px-1 active:scale-95 transition">
             ${redDot}
-            <span class="text-xs font-bold tabular-nums ${isSelected ? 'text-emerald-200' : 'text-white'}">${d.day}</span>
+            <span class="text-xs font-bold tabular-nums ${isSelected ? 'text-sky-200' : 'text-white'}">${d.day}</span>
             ${badgeHtml}
           </button>
         `);
@@ -1554,7 +1575,7 @@
         return `
           <div data-adj-row="${idx}" class="w-full max-w-full bg-black/40 rounded-2xl p-2.5 border border-white/5 space-y-2">
             <div class="flex items-center gap-2 min-w-0">
-              <input type="text" data-adj-name="${idx}" value="${escapeAttr(item.name)}" placeholder="項目名稱（選填，如中秋禮金）" class="flex-1 min-w-0 bg-black/50 rounded-xl border border-white/10 px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-iosBlue" />
+              <input type="text" data-adj-name="${idx}" value="${escapeAttr(item.name)}" placeholder="項目名稱（選填，如健康錢包）" class="flex-1 min-w-0 bg-black/50 rounded-xl border border-white/10 px-2.5 py-1.5 text-[16px] text-white placeholder-zinc-500 focus:outline-none focus:border-iosBlue" />
               <button type="button" data-adj-delete="${idx}" aria-label="刪除此項" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 shrink-0 flex items-center justify-center active:bg-rose-500/25 transition">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
               </button>
@@ -1933,6 +1954,9 @@
       document.getElementById('leaveModalBackdrop').addEventListener('click', closeLeaveModal);
       document.getElementById('btnCloseLeaveModal').addEventListener('click', closeLeaveModal);
       document.getElementById('btnConfirmLeaveDates').addEventListener('click', closeLeaveModal);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLeaveModal();
+      });
       document.getElementById('btnClearLeaveDates').addEventListener('click', () => {
         const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
         const sched = getMonthScheduleData(workY, workM);
@@ -2099,6 +2123,9 @@
         const inp = getCurrentMonthInputs();
         const parsed = parseFloat(inputEl.value);
         let nextVal = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        if (Number.isFinite(parsed) && parsed < 0) {
+          inputEl.value = '0';
+        }
         if (inputEl.dataset.max !== undefined && inputEl.dataset.max !== '') {
           const maxVal = parseFloat(inputEl.dataset.max);
           if (Number.isFinite(maxVal) && nextVal > maxVal) {
