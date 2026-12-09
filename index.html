@@ -53,14 +53,26 @@
       box-sizing: border-box;
     }
     html, body {
-      width: 100%;
-      max-width: 100%;
-      overflow-x: hidden;
+      width: 100vw !important;
+      max-width: 100vw !important;
+      min-height: 100dvh !important;
+      overflow-x: hidden !important;
       background-color: #000000;
       color: #F5F5F7;
       overscroll-behavior-y: none;
-      -webkit-text-size-adjust: 100%;
+      -webkit-text-size-adjust: 100% !important;
       text-size-adjust: 100%;
+    }
+    main, #tab-records {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-height: 100dvh !important;
+      box-sizing: border-box !important;
+    }
+    #tab-records > div {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
@@ -80,31 +92,10 @@
       padding-bottom: max(env(safe-area-inset-bottom), 10px);
     }
     .main-pad-top {
-      padding-top: calc(70px + env(safe-area-inset-top));
+      padding-top: calc(80px + max(env(safe-area-inset-top), 12px));
     }
     .main-pad-bottom {
       padding-bottom: calc(96px + env(safe-area-inset-bottom));
-    }
-  </style>
-  <!-- iOS 主畫面獨立模式防縮放與滿版寬度鎖定 -->
-  <style>
-    html, body {
-      width: 100vw !important;
-      max-width: 100vw !important;
-      min-height: 100dvh !important;
-      overflow-x: hidden !important;
-      -webkit-text-size-adjust: 100% !important;
-    }
-    main, #tab-records {
-      width: 100% !important;
-      max-width: 100% !important;
-      min-height: 100dvh !important;
-      box-sizing: border-box !important;
-    }
-    #tab-records > div {
-      width: 100% !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
     }
   </style>
 </head>
@@ -134,52 +125,59 @@
 
     <!-- ==================== 分頁 1：試算 ==================== -->
     <section id="tab-calc" class="w-full max-w-full min-w-0 space-y-4">
-      <!-- 基本薪資設定（ABCD班別、底薪、認證津貼、職務加給等寬三欄並列） -->
-      <div class="rounded-3xl bg-iosCard border border-white/10 p-4 space-y-3">
-        <div>
-          <h2 class="text-sm font-bold text-white">基本薪資設定</h2>
-          <p class="text-[11px] text-zinc-400">請選擇班別並自行輸入底薪、認證津貼與職務加給</p>
-        </div>
+      <!-- 可折疊基本薪資設定（摘要僅顯示底薪、認證津貼、職務加給） -->
+      <div class="rounded-3xl bg-iosCard border border-white/10 overflow-hidden">
+        <button id="btnToggleBaseSettings" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5 transition">
+          <div class="min-w-0 pr-2">
+            <div class="text-sm font-bold text-white">基本薪資設定</div>
+            <div id="baseSettingsPreviewText" class="text-[11px] text-zinc-400 mt-0.5 tabular-nums truncate">底薪 $0 ｜ 認證 $0 ｜ 職務 $0</div>
+          </div>
+          <svg id="baseSettingsChevron" class="w-5 h-5 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
 
-        <!-- ABCD 班別選擇與環境津貼同一排 -->
-        <div class="flex items-stretch gap-2">
-          <div class="flex-1 min-w-0 bg-black/45 rounded-2xl p-2.5 border border-white/10 flex flex-col justify-between">
-            <span class="text-[11px] text-zinc-400 block mb-1.5">班別選擇</span>
-            <div class="grid grid-cols-4 gap-1">
-              <button type="button" data-team="A" class="team-btn py-1.5 rounded-xl text-xs font-bold transition text-zinc-400 bg-white/5">A班</button>
-              <button type="button" data-team="B" class="team-btn py-1.5 rounded-xl text-xs font-bold transition text-zinc-400 bg-white/5">B班</button>
-              <button type="button" data-team="C" class="team-btn py-1.5 rounded-xl text-xs font-bold transition bg-iosBlue text-white shadow">C班</button>
-              <button type="button" data-team="D" class="team-btn py-1.5 rounded-xl text-xs font-bold transition text-zinc-400 bg-white/5">D班</button>
+        <div id="baseSettingsBody" class="hidden px-4 pb-4 pt-2.5 space-y-3 border-t border-white/10">
+          <p class="text-[11px] text-zinc-400">請選擇班別並自行輸入底薪、認證津貼與職務加給</p>
+
+          <!-- ABCD 班別選擇與環境津貼同一排 -->
+          <div class="flex items-stretch gap-2">
+            <div class="flex-1 min-w-0 bg-black/45 rounded-2xl p-2.5 border border-white/10 flex flex-col justify-between">
+              <span class="text-[11px] text-zinc-400 block mb-1.5">班別選擇</span>
+              <div class="grid grid-cols-4 gap-1">
+                <button type="button" data-team="A" class="team-btn py-1.5 rounded-xl text-xs font-bold transition text-zinc-400 bg-white/5">A班</button>
+                <button type="button" data-team="B" class="team-btn py-1.5 rounded-xl text-xs font-bold transition text-zinc-400 bg-white/5">B班</button>
+                <button type="button" data-team="C" class="team-btn py-1.5 rounded-xl text-xs font-bold transition bg-iosBlue text-white shadow">C班</button>
+                <button type="button" data-team="D" class="team-btn py-1.5 rounded-xl text-xs font-bold transition text-zinc-400 bg-white/5">D班</button>
+              </div>
             </div>
+
+            <label for="setHasEnvAllowance" class="shrink-0 bg-black/45 rounded-2xl p-2.5 border border-white/10 flex flex-col items-center justify-between cursor-pointer active:bg-white/5 transition">
+              <span class="text-[11px] text-zinc-400 block mb-1.5 whitespace-nowrap">有無環境津貼</span>
+              <div class="relative inline-flex items-center w-11 h-6 my-0.5 select-none">
+                <input id="setHasEnvAllowance" type="checkbox" checked class="sr-only peer" />
+                <div class="w-11 h-6 bg-zinc-700 rounded-full peer-checked:bg-iosBlue transition-colors"></div>
+                <span class="pointer-events-none absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform peer-checked:translate-x-5"></span>
+              </div>
+            </label>
           </div>
 
-          <label for="setHasEnvAllowance" class="shrink-0 bg-black/45 rounded-2xl p-2.5 border border-white/10 flex flex-col items-center justify-between cursor-pointer active:bg-white/5 transition">
-            <span class="text-[11px] text-zinc-400 block mb-1.5 whitespace-nowrap">有無環境津貼</span>
-            <div class="relative inline-flex items-center w-11 h-6 my-0.5 select-none">
-              <input id="setHasEnvAllowance" type="checkbox" checked class="sr-only peer" />
-              <div class="w-11 h-6 bg-zinc-700 rounded-full peer-checked:bg-iosBlue transition-colors"></div>
-              <span class="pointer-events-none absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform peer-checked:translate-x-5"></span>
-            </div>
-          </label>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2">
-          <label class="block bg-black/45 rounded-2xl p-2.5 border border-white/10 focus-within:border-iosBlue transition">
-            <span class="text-[11px] text-zinc-400 block mb-1 truncate">底薪 (元)</span>
-            <input id="setBaseSalary" type="number" min="0" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
-          </label>
-          <label class="block bg-black/45 rounded-2xl p-2.5 border border-white/10 focus-within:border-iosBlue transition">
-            <span class="text-[11px] text-zinc-400 block mb-1 truncate">認證津貼 (元)</span>
-            <input id="setCertAllowance" type="number" min="0" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
-          </label>
-          <label class="block bg-black/45 rounded-2xl p-2.5 border border-white/10 focus-within:border-iosBlue transition">
-            <span class="text-[11px] text-zinc-400 block mb-1 truncate">職務加給 (元)</span>
-            <input id="setDutyAllowance" type="number" min="0" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
-          </label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="block bg-black/45 rounded-2xl p-2.5 border border-white/10 focus-within:border-iosBlue transition">
+              <span class="text-[11px] text-zinc-400 block mb-1 truncate">底薪 (元)</span>
+              <input id="setBaseSalary" type="number" min="0" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
+            </label>
+            <label class="block bg-black/45 rounded-2xl p-2.5 border border-white/10 focus-within:border-iosBlue transition">
+              <span class="text-[11px] text-zinc-400 block mb-1 truncate">認證津貼 (元)</span>
+              <input id="setCertAllowance" type="number" min="0" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
+            </label>
+            <label class="block bg-black/45 rounded-2xl p-2.5 border border-white/10 focus-within:border-iosBlue transition">
+              <span class="text-[11px] text-zinc-400 block mb-1 truncate">職務加給 (元)</span>
+              <input id="setDutyAllowance" type="number" min="0" inputmode="numeric" placeholder="請輸入" class="w-full bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 focus:outline-none tabular-nums" />
+            </label>
+          </div>
         </div>
       </div>
 
-      <!-- 可折疊勞健保設定區（位於基本薪資設定下方，不含自動計算之福利金） -->
+      <!-- 可折疊勞健保設定區 -->
       <div class="rounded-3xl bg-iosCard border border-white/10 overflow-hidden">
         <button id="btnToggleSettings" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5 transition">
           <div class="min-w-0">
@@ -189,7 +187,7 @@
           <svg id="settingsChevron" class="w-5 h-5 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
         </button>
 
-        <div id="settingsBody" class="hidden px-4 pb-4 pt-1 space-y-3 border-t border-white/10">
+        <div id="settingsBody" class="hidden px-4 pb-4 pt-2.5 space-y-3 border-t border-white/10">
           <div class="flex items-center justify-between">
             <span class="text-xs text-zinc-400">修改後自動記憶於手機本機</span>
             <button id="btnResetSettings" type="button" class="text-xs text-rose-400 font-semibold active:opacity-60">恢復預設值</button>
@@ -217,7 +215,7 @@
         </div>
       </div>
 
-      <!-- 預估實領薪資主卡片 -->
+      <!-- 預估實領薪資主卡片（質感暗灰底色區隔） -->
       <div class="rounded-3xl bg-gradient-to-br from-[#3A3A3E] via-[#2E2E32] to-[#242427] border border-white/20 p-5 shadow-2xl">
         <div class="flex items-center justify-between mb-1">
           <span class="text-xs font-medium text-zinc-300">預估實領薪資</span>
@@ -264,7 +262,7 @@
           </div>
         </div>
 
-        <!-- 紅字當班提示條（僅顯示有排班的紅字） -->
+        <!-- 紅字當班提示條 -->
         <div id="redDatesBanner" class="hidden mt-2 text-[11px] text-rose-300/90 bg-rose-500/10 border border-rose-500/20 rounded-xl px-3 py-1.5 leading-relaxed"></div>
       </div>
 
@@ -437,7 +435,7 @@
         </div>
       </div>
 
-      <!-- 互動月曆本體 -->
+      <!-- 互動月曆本體（週一至週日） -->
       <div class="rounded-3xl bg-iosCard border border-white/10 p-3">
         <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-zinc-400 pb-2 mb-1.5 border-b border-white/10">
           <div>一</div>
@@ -507,7 +505,7 @@
         <p class="text-[11px] text-zinc-400 pt-1 leading-relaxed break-words">之後直接從桌面點開，即可享有全螢幕 App 體驗且資料自動留存。</p>
       </div>
 
-      <!-- 匿名使用人數純數字統計（無文字標籤） -->
+      <!-- 匿名使用人數純數字統計 -->
       <div id="visitCountBadge" class="w-full text-center text-xs text-zinc-400 tabular-nums pt-2 pb-1 select-none"></div>
     </section>
 
@@ -536,14 +534,11 @@
     已儲存
   </div>
 
-  <!-- 浮出式特休日期選取小月曆 Modal -->
+  <!-- 浮出式特休日期選取小月曆 Modal（居中精巧版） -->
   <div id="leaveCalendarModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 overscroll-contain">
-    <!-- 半透明背景遮罩（點擊可關閉） -->
     <div id="leaveModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm touch-none"></div>
 
-    <!-- 月曆卡片本體 -->
     <div class="relative z-10 w-[82%] max-w-[310px] rounded-2xl bg-[#1C1C1E] border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[82dvh] overscroll-contain">
-      <!-- 頂部標題與關閉按鈕 -->
       <div class="px-3 pt-3 pb-2 border-b border-white/10 flex items-center justify-between gap-2 touch-none">
         <div class="min-w-0">
           <h3 id="leaveModalTitle" class="text-sm font-bold text-white truncate">2026年 11月 班表（C班）</h3>
@@ -554,7 +549,6 @@
         </button>
       </div>
 
-      <!-- 圖例列 -->
       <div class="px-3 py-1.5 bg-black/30 border-b border-white/5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-[10px] text-zinc-300 touch-none">
         <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-shiftDay"></span>早班</span>
         <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-shiftNight"></span>夜班</span>
@@ -563,7 +557,6 @@
         <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>國定假日</span>
       </div>
 
-      <!-- 7 欄月曆網格 -->
       <div class="p-2 overflow-y-auto overscroll-contain">
         <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-zinc-400 pb-1 mb-1 border-b border-white/10">
           <div>一</div>
@@ -577,7 +570,6 @@
         <div id="leaveModalGrid" class="grid grid-cols-7 gap-1"></div>
       </div>
 
-      <!-- 底部統計與操作按鈕 -->
       <div class="px-3 py-2 bg-black/40 border-t border-white/10 space-y-1.5 touch-none">
         <div id="leaveModalCountText" class="text-[11px] font-semibold text-zinc-200 text-center tabular-nums">已選 0 天：早 0 / 夜 0</div>
         <div class="grid grid-cols-2 gap-2">
@@ -645,7 +637,6 @@
     const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 
     // 28 天固定輪班基準：2026-12-14（一）為 C 班早班第 1 天
-    // 循環型態：早2 休2 早3 休2 早2 休3 ｜ 夜2 休2 夜3 休2 夜2 休3
     const MS_PER_DAY = 86400000;
     const ANCHOR_UTC_MS = Date.UTC(2026, 11, 14);
     const SHIFT_CYCLE_28 = [
@@ -655,9 +646,6 @@
       'O', 'O', 'N', 'N', 'O', 'O', 'O',
     ];
 
-    // 四班二輪偏移量：
-    // C班：基準(0)、D班：與C班上班日相同但早夜相反(+14)
-    // A班：早班起點為 2026-12-21(-7)、B班：與A班上班日相同但早夜相反(+7)
     const SHIFT_TEAM_OFFSETS = {
       A: -7,
       B: 7,
@@ -682,7 +670,6 @@
 
     // 台灣國定假日對照表（含小年夜、9/28教師節、10/25光復節、12/25行憲紀念日）
     const TW_HOLIDAYS = {
-      // 2025
       '2025-01-01': '元旦',
       '2025-01-27': '小年夜',
       '2025-01-28': '除夕',
@@ -698,7 +685,6 @@
       '2025-10-10': '國慶日',
       '2025-10-25': '光復節',
       '2025-12-25': '行憲紀念日',
-      // 2026
       '2026-01-01': '元旦',
       '2026-02-15': '小年夜',
       '2026-02-16': '除夕',
@@ -715,7 +701,6 @@
       '2026-10-10': '國慶日',
       '2026-10-25': '光復節',
       '2026-12-25': '行憲紀念日',
-      // 2027
       '2027-01-01': '元旦',
       '2027-02-04': '小年夜',
       '2027-02-05': '除夕',
@@ -732,7 +717,6 @@
       '2027-10-10': '國慶日',
       '2027-10-25': '光復節',
       '2027-12-25': '行憲紀念日',
-      // 2028
       '2028-01-01': '元旦',
       '2028-01-24': '小年夜',
       '2028-01-25': '除夕',
@@ -763,7 +747,7 @@
     };
 
     // =========================================================================
-    // 2. 狀態管理與本機記憶（支援即時存檔與防抖寫入）
+    // 2. 狀態管理與本機記憶
     // =========================================================================
     function safeGetJSON(key, fallback) {
       try {
@@ -788,6 +772,7 @@
     const state = {
       payMonth: '2026-12',
       activeTab: 'calc',
+      baseSettingsOpen: !String(loadedSettings.baseSalary || '').trim(),
       settingsOpen: false,
       settings: { ...DEFAULT_SETTINGS, ...loadedSettings },
       allInputs: safeGetJSON(STORAGE_KEYS.INPUTS, {}),
@@ -861,6 +846,7 @@
     let toastTimer = null;
     function showToast(msg, variant = 'default') {
       const el = document.getElementById('toast');
+      if (!el) return;
       el.textContent = msg;
       el.classList.remove('bg-zinc-800/95', 'border-white/15', 'text-white', 'bg-pink-200', 'border-pink-300', 'text-pink-950');
       if (variant === 'pink') {
@@ -878,7 +864,7 @@
     }
 
     function parseYearMonth(ym) {
-      const [y, m] = ym.split('-').map((n) => parseInt(n, 10));
+      const [y, m] = String(ym || '2026-12').split('-').map((n) => parseInt(n, 10));
       return { year: y || 2026, month: m || 12 };
     }
 
@@ -891,7 +877,6 @@
       renderAll();
     }
 
-    // 依發薪月份取得計薪月份（上個月）
     function getWorkYearMonth(payMonthStr) {
       const { year, month } = parseYearMonth(payMonthStr);
       let workY = year;
@@ -917,7 +902,6 @@
       return '';
     }
 
-    // 推算指定日期之班別（D: 日班, N: 夜班, O: 休假）
     function getShiftForDate(year, month, day, team = 'C') {
       const targetMs = Date.UTC(year, month - 1, day);
       const diffDays = Math.round((targetMs - ANCHOR_UTC_MS) / MS_PER_DAY);
@@ -926,7 +910,6 @@
       return SHIFT_CYCLE_28[idx];
     }
 
-    // 推算發薪日：每月 25 號，遇六日或國定假日往前推至前一個平日
     function getPaydayText(payMonthStr) {
       const { year, month } = parseYearMonth(payMonthStr);
       let day = 25;
@@ -1037,7 +1020,6 @@
         if (!Array.isArray(merged.customAdjustments)) {
           merged.customAdjustments = [createEmptyCustomAdj()];
         }
-        // 相容舊版紀錄：若尚未有 leaveDates 欄位，保留 null 以沿用舊版手動天數；新版一律為陣列
         if (merged.leaveDates !== null && !Array.isArray(merged.leaveDates)) {
           merged.leaveDates = [];
         }
@@ -1046,7 +1028,6 @@
       return state.allInputs[state.payMonth];
     }
 
-    // 依已選取的特休日期陣列，自動過濾非當班日並同步早班／夜班／紅字特休天數
     function syncLeaveCountsFromDates(inp, sched) {
       if (!Array.isArray(inp.leaveDates)) return false;
 
@@ -1112,40 +1093,36 @@
       const dutyAllowance = Math.max(0, parseFloat(s.dutyAllowance) || 0);
       const fixedSalaryBase = baseSalary + certAllowance + dutyAllowance;
 
-      const otDays = parseFloat(inp.otDays) || 0;
-      const otRestDayDays = parseFloat(inp.otRestDayDays) || 0;
-      const otRedDays = parseFloat(inp.otRedDays) || 0;
-      const meetingHours = parseFloat(inp.meetingHours) || 0;
+      const otDays = Math.max(0, parseFloat(inp.otDays) || 0);
+      const otRestDayDays = Math.max(0, parseFloat(inp.otRestDayDays) || 0);
+      const otRedDays = Math.max(0, parseFloat(inp.otRedDays) || 0);
+      const meetingHours = Math.max(0, parseFloat(inp.meetingHours) || 0);
 
-      const leaveDay = parseFloat(inp.leaveDay) || 0;
-      const leaveNight = parseFloat(inp.leaveNight) || 0;
-      const leaveDayRed = Math.min(parseFloat(inp.leaveDayRed) || 0, sched.redOnShiftDay);
-      const leaveNightRed = Math.min(parseFloat(inp.leaveNightRed) || 0, sched.redOnShiftNight);
-      const disasterDay = parseFloat(inp.disasterDay) || 0;
-      const disasterNight = parseFloat(inp.disasterNight) || 0;
+      const leaveDay = Math.max(0, parseFloat(inp.leaveDay) || 0);
+      const leaveNight = Math.max(0, parseFloat(inp.leaveNight) || 0);
+      const leaveDayRed = Math.min(Math.max(0, parseFloat(inp.leaveDayRed) || 0), sched.redOnShiftDay);
+      const leaveNightRed = Math.min(Math.max(0, parseFloat(inp.leaveNightRed) || 0), sched.redOnShiftNight);
+      const disasterDay = Math.max(0, parseFloat(inp.disasterDay) || 0);
+      const disasterNight = Math.max(0, parseFloat(inp.disasterNight) || 0);
 
-      // 當班出勤天數（不扣除天災天數）
       const actualDay = Math.max(0, sched.schedDay - leaveDay - leaveDayRed);
       const actualNight = Math.max(0, sched.schedNight - leaveNight - leaveNightRed);
       const actualTotal = actualDay + actualNight;
 
-      // 輪班津貼、環境津貼與平日延長工時計算天數（扣除天災天數）
       const allowanceDay = Math.max(0, actualDay - disasterDay);
       const allowanceNight = Math.max(0, actualNight - disasterNight);
       const allowanceTotal = allowanceDay + allowanceNight;
 
-      // 輪班津貼與環境津貼
       const hasEnvAllowance = s.hasEnvAllowance !== false;
       const shiftAllowance = allowanceDay * 100 + allowanceNight * 540;
       const envAllowance = hasEnvAllowance ? allowanceTotal * 80 : 0;
 
-      // 時薪：先四捨五入至小數點後第 2 位，再乘以各項加班倍率與時數
+      // 時薪：四捨五入至小數點第 2 位
       const hourlyRaw = (fixedSalaryBase * (14 / 12) + shiftAllowance + envAllowance) / 240;
       const hourlyRate = Number.isFinite(hourlyRaw) && hourlyRaw > 0
         ? Math.round(hourlyRaw * 100) / 100
         : 0;
 
-      // 各項加班與假日薪資（四捨五入至整數）
       const otRestPay = roundPos(otDays * 12 * hourlyRate * 1.67);
       const otRestDayPay = roundPos(otRestDayDays * 8 * hourlyRate * 1.67 + otRestDayDays * 4 * hourlyRate * 2.67);
       const otRedOnlyPay = roundPos(otRedDays * 12 * hourlyRate * 2.5);
@@ -1155,7 +1132,6 @@
       const weekdayOtPay = roundPos(allowanceTotal * 0.5 * hourlyRate * 1.67);
       const meetingPay = roundPos(meetingHours * hourlyRate * 1.67);
 
-      // 春節出勤紅包（除夕～初三，當班或加班皆有 $1,500/天）
       const springFestivalWorkDays = sched.springFestivalDaysTotal > 0
         ? Math.min(
             sched.springFestivalDaysTotal,
@@ -1166,7 +1142,6 @@
         : 0;
       const springFestivalBonusPay = Math.round(springFestivalWorkDays * 1500);
 
-      // 年終與年分紅（無條件代扣 5%）
       const yearEndMonths = Math.max(0, parseFloat(s.yearEndMonths) || 0);
       const annualBonusMonths = Math.max(0, parseFloat(s.annualBonusMonths) || 0);
       const yearEndPay = Math.round(fixedSalaryBase * yearEndMonths);
@@ -1175,11 +1150,9 @@
       const bonusTax = bonusTotal > 0 ? Math.round(bonusTotal * 0.05) : 0;
       const bonusNet = bonusTotal - bonusTax;
 
-      // 計薪月 IRA/DCA 稅額補貼（5%，IRA/DCA 本身不納入實領薪資）
       const iraDcaAmount = Math.max(0, parseFloat(inp.iraDcaAmount) || 0);
       const taxSubsidy = iraDcaAmount > 0 ? Math.round(iraDcaAmount * 0.05) : 0;
 
-      // 未列出的加扣項（防呆避免 NaN）
       const customAdjArr = Array.isArray(inp.customAdjustments) ? inp.customAdjustments : [];
       const customAddItems = [];
       const customDeductItems = [];
@@ -1199,7 +1172,6 @@
         }
       });
 
-      // 應發小計
       const grossPay =
         baseSalary +
         certAllowance +
@@ -1218,20 +1190,13 @@
         taxSubsidy +
         customAddTotal;
 
-      // 應扣項目
-      // 餐費：所有有出勤的天數（當班出勤已含天災出勤）× 30
       const mealDays = actualTotal + otDays + otRestDayDays + otRedDays;
       const mealFee = Math.round(mealDays * 30);
 
-      // 勞保
       const laborIns = Math.max(0, parseFloat(s.laborIns) || 0);
-
-      // 健保：投保金額 × 5.17% × 30%（四捨五入）× (本人 + 撫養人數)
       const nhiGrade = parseFloat(s.nhiGrade) || 80200;
       const nhiDependents = Math.max(0, Math.min(3, parseInt(s.nhiDependents, 10) || 0));
       const nhiFee = Math.round(nhiGrade * 0.0517 * 0.3) * (1 + nhiDependents);
-
-      // 福利金：(底薪 + 認證津貼 + 職務加給) × 0.5%，四捨五入至個位數
       const welfareFee = Math.round(fixedSalaryBase * 0.005);
 
       const totalDeduct = mealFee + laborIns + nhiFee + welfareFee + bonusTax + customDeductTotal;
@@ -1284,6 +1249,14 @@
     // =========================================================================
     // 5. 畫面渲染函式
     // =========================================================================
+    function escapeAttr(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
     function createStepperRow({ key, label, val, step = 1, note = '', livePayId = '', max = null, disabled = false }) {
       const displayVal = disabled ? 0 : (max !== null ? Math.min(val, max) : val);
       const maxDataAttr = max !== null ? `data-max="${max}"` : '';
@@ -1320,7 +1293,6 @@
       const sched = getMonthScheduleData(workY, workM);
       const inp = getCurrentMonthInputs();
 
-      // 同步特休日期與早／夜班天數（自動過濾換班別後變成休假日的日期）
       if (Array.isArray(inp.leaveDates)) {
         if (syncLeaveCountsFromDates(inp, sched)) {
           scheduleSave('INPUTS');
@@ -1363,7 +1335,6 @@
       }
 
       document.getElementById('inputsOvertime').innerHTML = overtimeRows.join('');
-
       renderLeaveSummary();
 
       document.getElementById('inputsDisaster').innerHTML = [
@@ -1371,7 +1342,6 @@
         createStepperRow({ key: 'disasterNight', label: `${workM}月天災<span class="text-shiftNight">夜班</span>當班天數`, val: inp.disasterNight, step: 1 }),
       ].join('');
 
-      // 同步計薪月 IRA/DCA 標題與金額
       const iraDcaTitleEl = document.getElementById('iraDcaTitle');
       if (iraDcaTitleEl) iraDcaTitleEl.textContent = `${workM}月IRA/DCA`;
       const iraDcaInputEl = document.getElementById('inputIraDca');
@@ -1380,7 +1350,6 @@
       renderCustomAdjustments();
     }
 
-    // 渲染特休按鈕與已選取日期摘要
     function renderLeaveSummary() {
       const container = document.getElementById('inputsLeave');
       if (!container) return;
@@ -1433,7 +1402,6 @@
     let isLeaveModalOpen = false;
     let leaveModalScrollY = 0;
 
-    // 開啟／關閉／渲染浮出式特休小月曆 Modal（鎖定 iOS 背景捲動並保留原捲動位置）
     function openLeaveModal() {
       const modal = document.getElementById('leaveCalendarModal');
       if (!modal) return;
@@ -1543,14 +1511,6 @@
       document.getElementById('leaveModalCountText').textContent = `已選 ${totalLeave} 天：早 ${totalDay} / 夜 ${totalNight}`;
     }
 
-    function escapeAttr(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
     function renderCustomAdjustments() {
       const listEl = document.getElementById('customAdjList');
       if (!listEl) return;
@@ -1612,7 +1572,6 @@
       const c = calculateSalary();
       const { workY, workM } = c.sched;
 
-      // 主卡片頂部與發薪日
       document.getElementById('badgeWorkMonth').textContent = `計薪：${workY}年${workM}月`;
       document.getElementById('badgePayday').textContent = `發薪日：${getPaydayText(state.payMonth)}`;
       document.getElementById('valNetPay').textContent = fmt(c.netPay);
@@ -1621,12 +1580,10 @@
       document.getElementById('valGrossPay').textContent = `$${fmt(c.grossPay)}`;
       document.getElementById('valTotalDeduct').textContent = `-$${fmt(c.totalDeduct)}`;
 
-      // 排班統計摘要
       document.getElementById('sumSchedDay').textContent = c.sched.schedDay;
       document.getElementById('sumSchedNight').textContent = c.sched.schedNight;
       document.getElementById('sumRedOnShift').textContent = c.sched.redOnShift;
 
-      // 僅顯示有當班的紅字提示條
       const redBanner = document.getElementById('redDatesBanner');
       const onShiftReds = c.sched.redDates.filter((r) => r.shift === 'D' || r.shift === 'N');
       if (onShiftReds.length > 0) {
@@ -1639,21 +1596,18 @@
         redBanner.classList.add('hidden');
       }
 
-      // 更新加班區個別即時金額
       updateLiveOtBadge('liveOtRestPay', c.otRestPay);
       updateLiveOtBadge('liveOtRestDayPay', c.otRestDayPay);
       updateLiveOtBadge('liveOtRedPay', c.otRedOnlyPay);
       updateLiveOtBadge('liveMeetingPay', c.meetingPay);
       updateLiveOtBadge('liveSpringFestivalPay', c.springFestivalBonusPay);
 
-      // 更新年終與年分紅摘要
       document.getElementById('valYearEndPay').textContent = `$${fmt(c.yearEndPay)}`;
       document.getElementById('valAnnualBonusPay').textContent = `$${fmt(c.annualBonusPay)}`;
       document.getElementById('valBonusTotal').textContent = `$${fmt(c.bonusTotal)}`;
       document.getElementById('valBonusTax').textContent = `-$${fmt(c.bonusTax)}`;
       document.getElementById('valBonusNet').textContent = `$${fmt(c.bonusNet)}`;
 
-      // 更新 IRA/DCA 稅額補貼即時預覽
       const taxSubEl = document.getElementById('valTaxSubsidyPreview');
       if (taxSubEl) {
         taxSubEl.textContent = `稅額補貼 +$${fmt(c.taxSubsidy)}`;
@@ -1710,17 +1664,20 @@
               <div class="text-zinc-200">${escapeAttr(row.label)}</div>
               ${row.note ? `<div class="text-[11px] text-zinc-400 mt-0.5 leading-relaxed">${row.note}</div>` : ''}
             </div>
-            <span class="font-semibold tabular-nums ${row.val > 0 ? 'text-rose-300' : 'text-zinc-500'}">-$${fmt(row.val)}</span>
+            <span class="font-semibold tabular-nums shrink-0 ${row.val > 0 ? 'text-rose-400' : 'text-zinc-500'}">${row.val > 0 ? `-$${fmt(row.val)}` : '$0'}</span>
           </div>
         `)
         .join('');
       document.getElementById('subtotalDeduct').textContent = `-$${fmt(c.totalDeduct)}`;
 
-      // 折疊設定預覽列（不含福利金）
+      // 基本薪資設定收合摘要（只顯示底薪、認證津貼、職務加給 3 項）
+      const basePreviewEl = document.getElementById('baseSettingsPreviewText');
+      if (basePreviewEl) {
+        basePreviewEl.textContent = `底薪 $${fmt(c.baseSalary)} ｜ 認證 $${fmt(c.certAllowance)} ｜ 職務 $${fmt(c.dutyAllowance)}`;
+      }
       document.getElementById('settingsPreviewText').textContent =
         `勞保 $${fmt(c.laborIns)} ｜ 健保 $${fmt(c.nhiFee)}`;
 
-      // 更新底部班表分頁文字為實際月份
       document.getElementById('navCalendarLabel').textContent = `${workM}月班表`;
     }
 
@@ -1776,7 +1733,7 @@
             const tagColor = r.shift === 'O' ? 'text-zinc-400 bg-zinc-800' : 'text-amber-300 bg-amber-500/15';
             return `
               <div class="flex items-center justify-between py-1.5 border-b border-white/5 last:border-0">
-                <span>${workM}/${r.day} ${r.name}</span>
+                <span>${workM}/${r.day} ${escapeAttr(r.name)}</span>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg ${tagColor}">${shiftLabel}</span>
               </div>
             `;
@@ -1800,27 +1757,27 @@
           const netDisplay = isNeg ? `-$${fmt(Math.abs(rec.netPay))}` : `$${fmt(rec.netPay)}`;
           const netColor = isNeg ? 'text-rose-400' : 'text-emerald-400';
           return `
-          <div data-load-record="${idx}" class="w-full max-w-full overflow-hidden rounded-2xl bg-black/45 border border-white/10 p-3.5 flex items-center justify-between gap-2.5 active:bg-white/5 transition cursor-pointer">
-            <div class="min-w-0 flex-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm font-bold text-white tabular-nums whitespace-nowrap">${escapeAttr(rec.payMonth)} 發薪</span>
-                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">${escapeAttr(rec.team || 'C')}班</span>
+            <div data-load-record="${idx}" class="w-full max-w-full overflow-hidden rounded-2xl bg-black/45 border border-white/10 p-3.5 flex items-center justify-between gap-2.5 active:bg-white/5 transition cursor-pointer">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-sm font-bold text-white tabular-nums whitespace-nowrap">${escapeAttr(rec.payMonth)} 發薪</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-300 shrink-0">${escapeAttr(rec.team || 'C')}班</span>
+                </div>
+                <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
+                  計薪 ${escapeAttr(rec.workLabel)} ｜ 當班出勤 ${rec.actualTotal} 天
+                </div>
               </div>
-              <div class="text-[11px] text-zinc-400 mt-1 tabular-nums truncate">
-                計薪 ${escapeAttr(rec.workLabel)} ｜ 當班出勤 ${rec.actualTotal} 天
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right">
+                  <div class="text-sm font-extrabold ${netColor} tabular-nums whitespace-nowrap">${netDisplay}</div>
+                  <div class="text-[10px] text-zinc-500 tabular-nums whitespace-nowrap">${escapeAttr(rec.savedAt || '')}</div>
+                </div>
+                <button type="button" data-delete-record="${idx}" aria-label="刪除紀錄" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 shrink-0 flex items-center justify-center active:bg-rose-500/25">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <div class="text-right">
-                <div class="text-sm font-extrabold ${netColor} tabular-nums whitespace-nowrap">${netDisplay}</div>
-                <div class="text-[10px] text-zinc-500 tabular-nums whitespace-nowrap">${escapeAttr(rec.savedAt || '')}</div>
-              </div>
-              <button type="button" data-delete-record="${idx}" aria-label="刪除紀錄" class="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-400 shrink-0 flex items-center justify-center active:bg-rose-500/25">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
-            </div>
-          </div>
-        `;
+          `;
         })
         .join('');
     }
@@ -1853,6 +1810,20 @@
       syncTeamButtons();
     }
 
+    function syncBaseSettingsToggleUI() {
+      const body = document.getElementById('baseSettingsBody');
+      const chevron = document.getElementById('baseSettingsChevron');
+      if (body) body.classList.toggle('hidden', !state.baseSettingsOpen);
+      if (chevron) chevron.classList.toggle('rotate-180', state.baseSettingsOpen);
+    }
+
+    function syncSettingsToggleUI() {
+      const body = document.getElementById('settingsBody');
+      const chevron = document.getElementById('settingsChevron');
+      if (body) body.classList.toggle('hidden', !state.settingsOpen);
+      if (chevron) chevron.classList.toggle('rotate-180', state.settingsOpen);
+    }
+
     function switchTab(tabName) {
       state.activeTab = tabName;
       ['calc', 'calendar', 'records'].forEach((t) => {
@@ -1872,6 +1843,8 @@
     function renderAll() {
       document.getElementById('monthPicker').value = state.payMonth;
       syncSettingsInputs();
+      syncBaseSettingsToggleUI();
+      syncSettingsToggleUI();
       renderInputs();
       renderCalc();
       if (state.activeTab === 'calendar') renderCalendar();
@@ -1881,7 +1854,6 @@
     // =========================================================================
     // 6. 事件綁定與初始化
     // =========================================================================
-    // 每月總加班天數防呆：任何種類加班合計不得超過 5 天（溝通會議有設定時數即計 1 天）
     const OT_LIMIT_KEYS = new Set(['otDays', 'otRestDayDays', 'otRedDays', 'meetingHours']);
     const MAX_MONTHLY_OT_DAYS = 5;
 
@@ -1925,6 +1897,29 @@
       }).join('');
     }
 
+    function updateMonthNumericField(key, rawVal, maxAttr) {
+      const inp = getCurrentMonthInputs();
+      let val = Math.max(0, Math.round((parseFloat(rawVal) || 0) * 100) / 100);
+
+      if (maxAttr !== undefined && maxAttr !== null && maxAttr !== '') {
+        const maxNum = parseFloat(maxAttr);
+        if (Number.isFinite(maxNum)) {
+          val = Math.min(val, maxNum);
+        }
+      }
+
+      const otCheck = clampOvertimeInput(inp, key, val);
+      val = otCheck.val;
+      if (otCheck.limited && otCheck.msg) {
+        showToast(otCheck.msg, 'pink');
+      }
+
+      inp[key] = val;
+      scheduleSave('INPUTS');
+      renderCalc();
+      return val;
+    }
+
     function bindEvents() {
       // 頂部月份切換
       document.getElementById('btnPrevMonth').addEventListener('click', () => {
@@ -1943,6 +1938,173 @@
         } else {
           e.target.value = state.payMonth;
         }
+      });
+
+      // 折疊基本薪資設定區
+      document.getElementById('btnToggleBaseSettings').addEventListener('click', () => {
+        state.baseSettingsOpen = !state.baseSettingsOpen;
+        syncBaseSettingsToggleUI();
+      });
+
+      // 折疊勞健保設定區
+      document.getElementById('btnToggleSettings').addEventListener('click', () => {
+        state.settingsOpen = !state.settingsOpen;
+        syncSettingsToggleUI();
+      });
+
+      // 恢復勞健保預設值
+      document.getElementById('btnResetSettings').addEventListener('click', () => {
+        state.settings.laborIns = DEFAULT_SETTINGS.laborIns;
+        state.settings.nhiGrade = DEFAULT_SETTINGS.nhiGrade;
+        state.settings.nhiDependents = DEFAULT_SETTINGS.nhiDependents;
+        saveState('SETTINGS');
+        syncSettingsInputs();
+        renderCalc();
+        showToast('已恢復勞健保預設值');
+      });
+
+      // ABCD 班別切換
+      document.querySelectorAll('.team-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.settings.shiftTeam = btn.dataset.team;
+          clearScheduleCache();
+          saveState('SETTINGS');
+          syncTeamButtons();
+          renderInputs();
+          renderCalc();
+          if (state.activeTab === 'calendar') renderCalendar();
+        });
+      });
+
+      // 基本薪資輸入
+      [
+        ['setBaseSalary', 'baseSalary'],
+        ['setCertAllowance', 'certAllowance'],
+        ['setDutyAllowance', 'dutyAllowance'],
+      ].forEach(([elId, key]) => {
+        const el = document.getElementById(elId);
+        const handleUpdate = () => {
+          const v = el.value.trim();
+          state.settings[key] = v !== '' && parseFloat(v) < 0 ? '0' : v;
+          if (v !== '' && parseFloat(v) < 0) el.value = '0';
+          saveState('SETTINGS');
+          renderCalc();
+        };
+        el.addEventListener('input', handleUpdate);
+        el.addEventListener('change', handleUpdate);
+        el.addEventListener('blur', handleUpdate);
+      });
+
+      // 有無環境津貼切換
+      document.getElementById('setHasEnvAllowance').addEventListener('change', (e) => {
+        state.settings.hasEnvAllowance = e.target.checked;
+        saveState('SETTINGS');
+        renderCalc();
+      });
+
+      // 年終與年分紅月數
+      [
+        ['setYearEndMonths', 'yearEndMonths'],
+        ['setAnnualBonusMonths', 'annualBonusMonths'],
+      ].forEach(([elId, key]) => {
+        const el = document.getElementById(elId);
+        const handleBonusUpdate = () => {
+          const v = el.value.trim();
+          state.settings[key] = v !== '' && parseFloat(v) < 0 ? '0' : v;
+          if (v !== '' && parseFloat(v) < 0) el.value = '0';
+          saveState('SETTINGS');
+          renderCalc();
+        };
+        el.addEventListener('input', handleBonusUpdate);
+        el.addEventListener('change', handleBonusUpdate);
+        el.addEventListener('blur', handleBonusUpdate);
+      });
+
+      // 勞健保設定
+      const laborInsEl = document.getElementById('setLaborIns');
+      const handleLaborUpdate = () => {
+        const safeVal = Math.max(0, parseFloat(laborInsEl.value) || 0);
+        if (laborInsEl.value !== '' && parseFloat(laborInsEl.value) < 0) {
+          laborInsEl.value = '0';
+        }
+        state.settings.laborIns = safeVal;
+        saveState('SETTINGS');
+        renderCalc();
+      };
+      laborInsEl.addEventListener('input', handleLaborUpdate);
+      laborInsEl.addEventListener('change', handleLaborUpdate);
+      laborInsEl.addEventListener('blur', handleLaborUpdate);
+
+      document.getElementById('setNhiGrade').addEventListener('change', (e) => {
+        state.settings.nhiGrade = parseFloat(e.target.value) || DEFAULT_SETTINGS.nhiGrade;
+        saveState('SETTINGS');
+        renderCalc();
+      });
+
+      document.getElementById('setNhiDependents').addEventListener('change', (e) => {
+        state.settings.nhiDependents = Math.max(0, Math.min(3, parseInt(e.target.value, 10) || 0));
+        saveState('SETTINGS');
+        renderCalc();
+      });
+
+      // 加班與天災天數：加減按鈕與直接輸入
+      ['inputsOvertime', 'inputsDisaster'].forEach((containerId) => {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        container.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action="step"]');
+          if (!btn || btn.disabled) return;
+          const key = btn.dataset.key;
+          const delta = parseFloat(btn.dataset.delta) || 0;
+          const maxAttr = btn.dataset.max;
+          const inputEl = container.querySelector(`input[data-input-key="${key}"]`);
+          const currentVal = inputEl ? (parseFloat(inputEl.value) || 0) : (parseFloat(getCurrentMonthInputs()[key]) || 0);
+          const nextVal = updateMonthNumericField(key, currentVal + delta, maxAttr);
+          if (inputEl) inputEl.value = nextVal;
+        });
+
+        container.addEventListener('input', (e) => {
+          const inputEl = e.target.closest('input[data-input-key]');
+          if (!inputEl) return;
+          const key = inputEl.dataset.inputKey;
+          const maxAttr = inputEl.dataset.max;
+          const rawStr = inputEl.value.trim();
+          const finalVal = updateMonthNumericField(key, rawStr === '' ? 0 : rawStr, maxAttr);
+          if (rawStr !== '' && parseFloat(rawStr) !== finalVal) {
+            inputEl.value = finalVal;
+          }
+        });
+
+        container.addEventListener('blur', (e) => {
+          const inputEl = e.target.closest('input[data-input-key]');
+          if (!inputEl) return;
+          const key = inputEl.dataset.inputKey;
+          const maxAttr = inputEl.dataset.max;
+          const finalVal = updateMonthNumericField(key, inputEl.value, maxAttr);
+          inputEl.value = finalVal;
+        }, true);
+      });
+
+      // 本月請假與加班全部歸零
+      document.getElementById('btnResetMonthInputs').addEventListener('click', () => {
+        const inp = getCurrentMonthInputs();
+        inp.otDays = 0;
+        inp.otRestDayDays = 0;
+        inp.otRedDays = 0;
+        inp.meetingHours = 0;
+        inp.springFestivalWorkDays = 0;
+        inp.leaveDay = 0;
+        inp.leaveNight = 0;
+        inp.leaveDayRed = 0;
+        inp.leaveNightRed = 0;
+        inp.leaveDates = [];
+        inp.disasterDay = 0;
+        inp.disasterNight = 0;
+        saveState('INPUTS');
+        renderInputs();
+        renderCalc();
+        showToast('本月請假與加班已歸零');
       });
 
       // 特休日期選取小月曆 Modal 事件
@@ -1991,198 +2153,25 @@
         renderCalc();
       });
 
-      // ABCD 班別切換
-      document.querySelectorAll('.team-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.settings.shiftTeam = btn.dataset.team;
-          clearScheduleCache();
-          saveState('SETTINGS');
-          syncTeamButtons();
-          renderInputs();
-          renderCalc();
-          if (state.activeTab === 'calendar') renderCalendar();
-        });
-      });
-
-      // 基本薪資（即時寫入本機記憶）
-      [
-        ['setBaseSalary', 'baseSalary'],
-        ['setCertAllowance', 'certAllowance'],
-        ['setDutyAllowance', 'dutyAllowance'],
-      ].forEach(([elId, key]) => {
-        const el = document.getElementById(elId);
-        const handleUpdate = () => {
-          state.settings[key] = el.value.trim();
-          saveState('SETTINGS');
-          renderCalc();
-        };
-        el.addEventListener('input', handleUpdate);
-        el.addEventListener('change', handleUpdate);
-        el.addEventListener('blur', handleUpdate);
-      });
-
-      // 有無環境津貼切換
-      document.getElementById('setHasEnvAllowance').addEventListener('change', (e) => {
-        state.settings.hasEnvAllowance = e.target.checked;
-        saveState('SETTINGS');
-        renderCalc();
-      });
-
-      // 年終與年分紅月數
-      [
-        ['setYearEndMonths', 'yearEndMonths'],
-        ['setAnnualBonusMonths', 'annualBonusMonths'],
-      ].forEach(([elId, key]) => {
-        const el = document.getElementById(elId);
-        const handleBonusUpdate = () => {
-          state.settings[key] = el.value.trim();
-          saveState('SETTINGS');
-          renderCalc();
-        };
-        el.addEventListener('input', handleBonusUpdate);
-        el.addEventListener('change', handleBonusUpdate);
-        el.addEventListener('blur', handleBonusUpdate);
-      });
-
-      // 勞健保設定
-      const laborInsEl = document.getElementById('setLaborIns');
-      const handleLaborUpdate = () => {
-        state.settings.laborIns = Math.max(0, parseFloat(laborInsEl.value) || 0);
-        saveState('SETTINGS');
+      // IRA/DCA 輸入
+      const iraDcaEl = document.getElementById('inputIraDca');
+      const handleIraUpdate = () => {
+        const inp = getCurrentMonthInputs();
+        const v = iraDcaEl.value.trim();
+        inp.iraDcaAmount = v !== '' && parseFloat(v) < 0 ? '0' : v;
+        if (v !== '' && parseFloat(v) < 0) iraDcaEl.value = '0';
+        scheduleSave('INPUTS');
         renderCalc();
       };
-      laborInsEl.addEventListener('input', handleLaborUpdate);
-      laborInsEl.addEventListener('change', handleLaborUpdate);
-      laborInsEl.addEventListener('blur', handleLaborUpdate);
+      iraDcaEl.addEventListener('input', handleIraUpdate);
+      iraDcaEl.addEventListener('change', handleIraUpdate);
 
-      document.getElementById('setNhiGrade').addEventListener('change', (e) => {
-        state.settings.nhiGrade = parseInt(e.target.value, 10) || 80200;
-        saveState('SETTINGS');
-        renderCalc();
-      });
-
-      document.getElementById('setNhiDependents').addEventListener('change', (e) => {
-        state.settings.nhiDependents = parseInt(e.target.value, 10) || 0;
-        saveState('SETTINGS');
-        renderCalc();
-      });
-
-      // 折疊勞健保設定區
-      document.getElementById('btnToggleSettings').addEventListener('click', () => {
-        state.settingsOpen = !state.settingsOpen;
-        document.getElementById('settingsBody').classList.toggle('hidden', !state.settingsOpen);
-        document.getElementById('settingsChevron').classList.toggle('rotate-180', state.settingsOpen);
-      });
-
-      // 恢復勞健保預設值（保留底薪、認證津貼、職務加給與班別）
-      document.getElementById('btnResetSettings').addEventListener('click', () => {
-        state.settings.laborIns = DEFAULT_SETTINGS.laborIns;
-        state.settings.nhiGrade = DEFAULT_SETTINGS.nhiGrade;
-        state.settings.nhiDependents = DEFAULT_SETTINGS.nhiDependents;
-        saveState('SETTINGS');
-        syncSettingsInputs();
-        renderCalc();
-        showToast('已恢復勞健保預設值');
-      });
-
-      // 請假與加班輸入：事件委派（不重繪整個頁面，維持流暢）
-      const tabCalc = document.getElementById('tab-calc');
-      tabCalc.addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-action="step"]');
-        if (!btn || btn.disabled) return;
-        const key = btn.dataset.key;
-        const delta = parseFloat(btn.dataset.delta) || 0;
-        const inp = getCurrentMonthInputs();
-        const inputEl = tabCalc.querySelector(`input[data-input-key="${key}"]`);
-        const curr = inp[key] !== null && inp[key] !== undefined
-          ? (parseFloat(inp[key]) || 0)
-          : (parseFloat(inputEl ? inputEl.value : '0') || 0);
-        let next = Math.max(0, Math.round((curr + delta) * 100) / 100);
-        if (btn.dataset.max !== undefined && btn.dataset.max !== '') {
-          const maxVal = parseFloat(btn.dataset.max);
-          if (Number.isFinite(maxVal) && next > maxVal) {
-            next = maxVal;
-            showToast(`最多只能輸入 ${maxVal} 天`);
-          }
-        }
-        const otCheck = clampOvertimeInput(inp, key, next);
-        if (otCheck.limited) {
-          next = otCheck.val;
-          showToast(otCheck.msg, 'pink');
-        }
-        inp[key] = next;
-        if (inputEl) inputEl.value = next;
-        scheduleSave('INPUTS');
-        renderCalc();
-      });
-
-      tabCalc.addEventListener('input', (e) => {
-        const inputEl = e.target.closest('input[data-input-key]');
-        if (!inputEl || inputEl.disabled) return;
-        const key = inputEl.dataset.inputKey;
-        const inp = getCurrentMonthInputs();
-        const parsed = parseFloat(inputEl.value);
-        let nextVal = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
-        if (Number.isFinite(parsed) && parsed < 0) {
-          inputEl.value = '0';
-        }
-        if (inputEl.dataset.max !== undefined && inputEl.dataset.max !== '') {
-          const maxVal = parseFloat(inputEl.dataset.max);
-          if (Number.isFinite(maxVal) && nextVal > maxVal) {
-            nextVal = maxVal;
-            inputEl.value = maxVal;
-            showToast(`最多只能輸入 ${maxVal} 天`);
-          }
-        }
-        const otCheck = clampOvertimeInput(inp, key, nextVal);
-        if (otCheck.limited) {
-          nextVal = otCheck.val;
-          inputEl.value = nextVal;
-          showToast(otCheck.msg, 'pink');
-        }
-        inp[key] = nextVal;
-        scheduleSave('INPUTS');
-        renderCalc();
-      });
-
-      tabCalc.addEventListener('focusout', (e) => {
-        const inputEl = e.target.closest('input[data-input-key]');
-        if (!inputEl) return;
-        if (inputEl.value.trim() === '') {
-          inputEl.value = '0';
-        }
-      });
-
-      // 當月請假與加班全部歸零
-      document.getElementById('btnResetMonthInputs').addEventListener('click', () => {
-        state.allInputs[state.payMonth] = {
-          ...DEFAULT_MONTH_INPUTS,
-          leaveDates: [],
-          customAdjustments: [createEmptyCustomAdj()],
-        };
-        saveState('INPUTS');
-        renderInputs();
-        renderCalc();
-        showToast('已歸零本月出勤調整');
-      });
-
-      // 計薪月 IRA/DCA 金額輸入
-      const iraDcaInputEl = document.getElementById('inputIraDca');
-      if (iraDcaInputEl) {
-        const handleIraDcaUpdate = () => {
-          const inp = getCurrentMonthInputs();
-          inp.iraDcaAmount = iraDcaInputEl.value.trim();
-          scheduleSave('INPUTS');
-          renderCalc();
-        };
-        iraDcaInputEl.addEventListener('input', handleIraDcaUpdate);
-        iraDcaInputEl.addEventListener('change', handleIraDcaUpdate);
-        iraDcaInputEl.addEventListener('blur', handleIraDcaUpdate);
-      }
-
-      // 未列出的加扣項：新增 / 切換增加扣除 / 刪除 / 輸入金額與名稱
+      // 未列出的加扣項
       document.getElementById('btnAddCustomAdj').addEventListener('click', () => {
         const inp = getCurrentMonthInputs();
+        if (!Array.isArray(inp.customAdjustments)) {
+          inp.customAdjustments = [];
+        }
         inp.customAdjustments.push(createEmptyCustomAdj());
         saveState('INPUTS');
         renderCustomAdjustments();
@@ -2190,11 +2179,13 @@
 
       const customAdjListEl = document.getElementById('customAdjList');
       customAdjListEl.addEventListener('click', (e) => {
+        const inp = getCurrentMonthInputs();
+        if (!Array.isArray(inp.customAdjustments)) return;
+
         const delBtn = e.target.closest('button[data-adj-delete]');
         if (delBtn) {
           const idx = parseInt(delBtn.dataset.adjDelete, 10);
-          const inp = getCurrentMonthInputs();
-          if (idx >= 0 && idx < inp.customAdjustments.length) {
+          if (!Number.isNaN(idx)) {
             inp.customAdjustments.splice(idx, 1);
             saveState('INPUTS');
             renderCustomAdjustments();
@@ -2207,8 +2198,7 @@
         if (typeBtn) {
           const idx = parseInt(typeBtn.dataset.adjIdx, 10);
           const nextType = typeBtn.dataset.adjType === 'deduct' ? 'deduct' : 'add';
-          const inp = getCurrentMonthInputs();
-          if (inp.customAdjustments[idx]) {
+          if (!Number.isNaN(idx) && inp.customAdjustments[idx]) {
             inp.customAdjustments[idx].type = nextType;
             saveState('INPUTS');
             renderCustomAdjustments();
@@ -2219,22 +2209,26 @@
 
       customAdjListEl.addEventListener('input', (e) => {
         const inp = getCurrentMonthInputs();
-        const nameEl = e.target.closest('input[data-adj-name]');
-        if (nameEl) {
-          const idx = parseInt(nameEl.dataset.adjName, 10);
-          if (inp.customAdjustments[idx]) {
-            inp.customAdjustments[idx].name = nameEl.value;
+        if (!Array.isArray(inp.customAdjustments)) return;
+
+        const nameInput = e.target.closest('input[data-adj-name]');
+        if (nameInput) {
+          const idx = parseInt(nameInput.dataset.adjName, 10);
+          if (!Number.isNaN(idx) && inp.customAdjustments[idx]) {
+            inp.customAdjustments[idx].name = nameInput.value;
             scheduleSave('INPUTS');
             renderCalc();
           }
           return;
         }
 
-        const amtEl = e.target.closest('input[data-adj-amount]');
-        if (amtEl) {
-          const idx = parseInt(amtEl.dataset.adjAmount, 10);
-          if (inp.customAdjustments[idx]) {
-            inp.customAdjustments[idx].amount = amtEl.value.trim();
+        const amtInput = e.target.closest('input[data-adj-amount]');
+        if (amtInput) {
+          const idx = parseInt(amtInput.dataset.adjAmount, 10);
+          if (!Number.isNaN(idx) && inp.customAdjustments[idx]) {
+            const v = amtInput.value.trim();
+            inp.customAdjustments[idx].amount = v !== '' && parseFloat(v) < 0 ? '0' : v;
+            if (v !== '' && parseFloat(v) < 0) amtInput.value = '0';
             scheduleSave('INPUTS');
             renderCalc();
           }
@@ -2246,165 +2240,147 @@
         const c = calculateSalary();
         const now = new Date();
         const savedAt = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-        const currentInp = getCurrentMonthInputs();
-        const record = {
+        const snapshot = {
           payMonth: state.payMonth,
+          workLabel: c.sched.workKey.replace('-', '/'),
           team: state.settings.shiftTeam || 'C',
-          workLabel: `${c.sched.workY}/${c.sched.workM}`,
           actualTotal: c.actualTotal,
           netPay: c.netPay,
           savedAt,
-          settingsSnapshot: { ...state.settings },
-          inputsSnapshot: {
-            ...currentInp,
-            leaveDates: Array.isArray(currentInp.leaveDates) ? [...currentInp.leaveDates] : null,
-            customAdjustments: cloneCustomAdjustments(currentInp.customAdjustments),
+          settings: { ...state.settings },
+          inputs: {
+            ...c.inp,
+            leaveDates: Array.isArray(c.inp.leaveDates) ? [...c.inp.leaveDates] : null,
+            customAdjustments: cloneCustomAdjustments(c.inp.customAdjustments),
           },
         };
-        const existingIdx = state.records.findIndex((r) => r.payMonth === state.payMonth);
+
+        const existingIdx = state.records.findIndex(
+          (r) => r.payMonth === snapshot.payMonth && (r.team || 'C') === snapshot.team
+        );
         if (existingIdx >= 0) {
-          state.records[existingIdx] = record;
-        } else {
-          state.records.unshift(record);
+          state.records.splice(existingIdx, 1);
         }
+        state.records.unshift(snapshot);
         saveState('RECORDS');
+        renderRecords();
         showToast(`已儲存 ${state.payMonth} 薪資紀錄`);
       });
 
-      // 月曆點擊切換紅字
+      // 班表分頁：點擊日期切換國定假日紅字
       document.getElementById('calendarGrid').addEventListener('click', (e) => {
         const cell = e.target.closest('button[data-cal-day]');
         if (!cell) return;
         const dd = cell.dataset.calDay;
         const { year: workY, month: workM, key: workKey } = getWorkYearMonth(state.payMonth);
-        const dayNum = parseInt(dd, 10);
-        const defaultIsRed = Boolean(getDefaultHolidayName(workY, workM, dayNum));
+        const sched = getMonthScheduleData(workY, workM);
+        const dayInfo = sched.days.find((d) => d.dd === dd);
+        if (!dayInfo) return;
+
         if (!state.customHolidays[workKey]) {
           state.customHolidays[workKey] = {};
         }
-        const currMap = state.customHolidays[workKey];
-        const currentIsRed = Object.prototype.hasOwnProperty.call(currMap, dd)
-          ? Boolean(currMap[dd])
-          : defaultIsRed;
-        currMap[dd] = !currentIsRed;
+        state.customHolidays[workKey][dd] = !dayInfo.isRed;
         clearScheduleCache();
         saveState('HOLIDAYS');
-        renderInputs();
         renderCalendar();
+        renderInputs();
         renderCalc();
       });
 
-      // 重設本月紅字
+      // 班表分頁：重設本月紅字
       document.getElementById('btnResetHolidays').addEventListener('click', () => {
         const { key: workKey } = getWorkYearMonth(state.payMonth);
         delete state.customHolidays[workKey];
         clearScheduleCache();
         saveState('HOLIDAYS');
-        renderInputs();
         renderCalendar();
+        renderInputs();
         renderCalc();
-        showToast('已恢復預設國定假日');
+        showToast('已恢復本月預設國定假日');
       });
 
-      // 紀錄頁點擊載入或刪除
+      // 紀錄分頁：載回或刪除紀錄
       document.getElementById('historyList').addEventListener('click', (e) => {
         const delBtn = e.target.closest('button[data-delete-record]');
         if (delBtn) {
           e.stopPropagation();
           const idx = parseInt(delBtn.dataset.deleteRecord, 10);
-          state.records.splice(idx, 1);
-          saveState('RECORDS');
-          renderRecords();
-          showToast('已刪除紀錄');
+          if (!Number.isNaN(idx)) {
+            state.records.splice(idx, 1);
+            saveState('RECORDS');
+            renderRecords();
+            showToast('已刪除該筆紀錄');
+          }
           return;
         }
+
         const card = e.target.closest('[data-load-record]');
-        if (!card) return;
-        const idx = parseInt(card.dataset.loadRecord, 10);
-        const rec = state.records[idx];
-        if (!rec) return;
-        state.payMonth = rec.payMonth;
-        if (rec.settingsSnapshot) {
-          state.settings = { ...DEFAULT_SETTINGS, ...rec.settingsSnapshot };
-          saveState('SETTINGS');
-        }
-        if (rec.inputsSnapshot) {
-          state.allInputs[state.payMonth] = {
-            ...DEFAULT_MONTH_INPUTS,
-            ...rec.inputsSnapshot,
-            leaveDates: Array.isArray(rec.inputsSnapshot.leaveDates)
-              ? [...rec.inputsSnapshot.leaveDates]
-              : null,
-            customAdjustments: cloneCustomAdjustments(rec.inputsSnapshot.customAdjustments),
-          };
-          saveState('INPUTS');
-        }
-        clearScheduleCache();
-        renderAll();
-        switchTab('calc');
-        showToast(`已載入 ${rec.payMonth} 薪資紀錄`);
-      });
+        if (card) {
+          const idx = parseInt(card.dataset.loadRecord, 10);
+          const rec = state.records[idx];
+          if (!rec) return;
 
-      // 底部導覽列切換
-      document.querySelectorAll('.nav-btn').forEach((btn) => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-    }
-
-    // 匿名使用人數統計（改用 Abacus API，每支裝置僅累加一次，離線時靜默退回快取）
-    async function initVisitCounter() {
-      const el = document.getElementById('visitCountBadge');
-      if (!el) return;
-
-      const COUNTED_KEY = 'salary_app_counted_v2';
-      const CACHE_KEY = 'salary_app_visit_cache_v2';
-      const NAMESPACE = 'yoshi1113-byte-salary';
-      const KEY = 'users';
-      const HIT_URL = `https://abacus.jasoncameron.dev/hit/${NAMESPACE}/${KEY}`;
-      const GET_URL = `https://abacus.jasoncameron.dev/get/${NAMESPACE}/${KEY}`;
-
-      let isCounted = false;
-      let cachedCount = '';
-      try {
-        isCounted = localStorage.getItem(COUNTED_KEY) === '1';
-        cachedCount = localStorage.getItem(CACHE_KEY) || '';
-      } catch (err) {
-        // 忽略儲存空間受限錯誤
-      }
-
-      if (cachedCount && /^\d+$/.test(cachedCount)) {
-        el.textContent = cachedCount;
-      }
-
-      try {
-        let res = await fetch(isCounted ? GET_URL : HIT_URL, { method: 'GET', cache: 'no-store' });
-        // 若尚未建立過計數器，改以 hit 初始化並累加
-        if (isCounted && res.status === 404) {
-          res = await fetch(HIT_URL, { method: 'GET', cache: 'no-store' });
-          isCounted = false;
-        }
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && typeof data.value === 'number' && Number.isFinite(data.value)) {
-          const countStr = String(data.value);
-          el.textContent = countStr;
-          try {
-            if (!isCounted) localStorage.setItem(COUNTED_KEY, '1');
-            localStorage.setItem(CACHE_KEY, countStr);
-          } catch (err) {
-            // 忽略儲存空間受限錯誤
+          state.payMonth = rec.payMonth;
+          if (rec.settings) {
+            state.settings = { ...DEFAULT_SETTINGS, ...rec.settings };
+            saveState('SETTINGS');
           }
+          if (rec.inputs) {
+            state.allInputs[rec.payMonth] = {
+              ...DEFAULT_MONTH_INPUTS,
+              ...rec.inputs,
+              leaveDates: Array.isArray(rec.inputs.leaveDates) ? [...rec.inputs.leaveDates] : null,
+              customAdjustments: cloneCustomAdjustments(rec.inputs.customAdjustments),
+            };
+            saveState('INPUTS');
+          }
+          clearScheduleCache();
+          renderAll();
+          switchTab('calc');
+          showToast(`已載入 ${rec.payMonth} 薪資紀錄`);
         }
+      });
+
+      // 底部導覽列切換分頁
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          closeLeaveModal();
+          switchTab(btn.dataset.tab);
+        });
+      });
+    }
+
+    // 匿名瀏覽人次純數字顯示（連線失敗時靜默略過）
+    function initVisitCounter() {
+      const badge = document.getElementById('visitCountBadge');
+      if (!badge) return;
+      try {
+        fetch('https://api.counterapi.dev/v1/cchiouyu-salary/visits/up')
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data && typeof data.count === 'number') {
+              badge.textContent = String(data.count);
+            }
+          })
+          .catch(() => {});
       } catch (err) {
-        // 離線或 API 暫時無法連線時靜默處理
+        // 忽略離線或瀏覽器封鎖錯誤
       }
     }
 
-    // 啟動應用
-    populateNhiGrades();
-    bindEvents();
-    renderAll();
-    initVisitCounter();
+    function initApp() {
+      populateNhiGrades();
+      bindEvents();
+      renderAll();
+      initVisitCounter();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
