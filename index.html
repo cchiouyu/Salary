@@ -2351,21 +2351,31 @@
       });
     }
 
-    // 匿名瀏覽人次純數字顯示（連線失敗時靜默略過）
-    function initVisitCounter() {
+    // 匿名瀏覽人次純數字顯示（多組免費計數服務自動備援，避免單一服務失效或被擋）
+    async function initVisitCounter() {
       const badge = document.getElementById('visitCountBadge');
       if (!badge) return;
-      try {
-        fetch('https://api.counterapi.dev/v1/cchiouyu-salary/visits/up')
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (data && typeof data.count === 'number') {
-              badge.textContent = String(data.count);
-            }
-          })
-          .catch(() => {});
-      } catch (err) {
-        // 忽略離線或瀏覽器封鎖錯誤
+
+      const endpoints = [
+        'https://abacus.jasoncameron.dev/hit/cchiouyu-salary/visits',
+        'https://countapi.mileshilliard.com/api/v1/hit/cchiouyu_salary_visits',
+        'https://api.counterapi.dev/v1/cchiouyu-salary/visits/up',
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const rawVal = data && (data.value ?? data.count);
+          const count = Number(rawVal);
+          if (Number.isFinite(count) && count >= 0) {
+            badge.textContent = String(count);
+            return;
+          }
+        } catch (err) {
+          // 單一端點連線失敗時自動嘗試下一個備援服務
+        }
       }
     }
 
