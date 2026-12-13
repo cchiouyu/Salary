@@ -1727,7 +1727,11 @@
         ...c.customAddItems,
       ];
 
-      document.getElementById('grossBreakdownList').innerHTML = grossRows
+      // 金額為 0 的項目不列出
+      const visibleGrossRows = grossRows.filter((row) => row.val > 0);
+      document.getElementById('grossBreakdownList').innerHTML = visibleGrossRows.length === 0
+        ? '<div class="py-2.5 text-xs text-zinc-500">本月沒有項目</div>'
+        : visibleGrossRows
         .map((row) => `
           <div class="py-2.5 flex items-center justify-between gap-2">
             <span class="text-zinc-200">${escapeAttr(row.label)}</span>
@@ -1747,7 +1751,10 @@
         ...c.customDeductItems,
       ];
 
-      document.getElementById('deductBreakdownList').innerHTML = deductRows
+      const visibleDeductRows = deductRows.filter((row) => row.val > 0);
+      document.getElementById('deductBreakdownList').innerHTML = visibleDeductRows.length === 0
+        ? '<div class="py-2.5 text-xs text-zinc-500">本月沒有項目</div>'
+        : visibleDeductRows
         .map((row) => `
           <div class="py-2.5 flex items-center justify-between gap-2">
             <div>
