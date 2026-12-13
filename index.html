@@ -383,27 +383,39 @@
       </div>
 
       <!-- 應發明細表 -->
-      <div class="rounded-3xl bg-iosCard border border-white/10 p-4">
-        <div class="flex items-center justify-between mb-2">
+      <div class="rounded-3xl bg-iosCard border border-white/10 overflow-hidden">
+        <button id="btnToggleGross" type="button" class="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left active:bg-white/5 transition">
           <h2 class="text-sm font-bold text-emerald-400">應發明細</h2>
-        </div>
+          <span class="flex items-center gap-2">
+            <span id="grossCollapsedTotal" class="hidden text-sm font-bold text-emerald-400 tabular-nums">$0</span>
+            <svg id="grossChevron" class="w-5 h-5 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </span>
+        </button>
+        <div id="grossBody" class="px-4 pb-4 -mt-1.5">
         <div id="grossBreakdownList" class="divide-y divide-white/5 text-sm"></div>
         <div class="mt-2 pt-3 border-t border-white/10 flex items-center justify-between text-sm font-bold">
           <span class="text-zinc-200">應發小計</span>
           <span id="subtotalGross" class="text-emerald-400 tabular-nums">$0</span>
         </div>
+        </div>
       </div>
 
       <!-- 應扣明細表 -->
-      <div class="rounded-3xl bg-iosCard border border-white/10 p-4">
-        <div class="flex items-center justify-between mb-2">
+      <div class="rounded-3xl bg-iosCard border border-white/10 overflow-hidden">
+        <button id="btnToggleDeduct" type="button" class="w-full px-4 py-3.5 flex items-center justify-between gap-2 text-left active:bg-white/5 transition">
           <h2 class="text-sm font-bold text-rose-400">應扣明細</h2>
-          <span class="text-xs text-zinc-400">含餐費與固定扣項</span>
-        </div>
+          <span class="flex items-center gap-2">
+            <span id="deductNote" class="text-xs text-zinc-400">含餐費與固定扣項</span>
+            <span id="deductCollapsedTotal" class="hidden text-sm font-bold text-rose-400 tabular-nums">-$0</span>
+            <svg id="deductChevron" class="w-5 h-5 text-zinc-400 shrink-0 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </span>
+        </button>
+        <div id="deductBody" class="px-4 pb-4 -mt-1.5">
         <div id="deductBreakdownList" class="divide-y divide-white/5 text-sm"></div>
         <div class="mt-2 pt-3 border-t border-white/10 flex items-center justify-between text-sm font-bold">
           <span class="text-zinc-200">應扣小計</span>
           <span id="subtotalDeduct" class="text-rose-400 tabular-nums">-$0</span>
+        </div>
         </div>
       </div>
 
@@ -600,6 +612,7 @@
       INPUTS: 'shift_salary_inputs_v2',
       HOLIDAYS: 'shift_salary_holidays_v2',
       RECORDS: 'shift_salary_records_v2',
+      UI: 'shift_salary_ui_v1',
     };
 
     const DEFAULT_SETTINGS = {
@@ -825,6 +838,8 @@
       activeTab: 'calc',
       baseSettingsOpen: !String(loadedSettings.baseSalary || '').trim(),
       settingsOpen: false,
+      // 應發／應扣明細的展開狀態（記在手機裡，下次打開維持）
+      breakdownOpen: { gross: true, deduct: true, ...safeGetJSON(STORAGE_KEYS.UI, {}).breakdownOpen },
       settings: { ...DEFAULT_SETTINGS, ...loadedSettings },
       allInputs: safeGetJSON(STORAGE_KEYS.INPUTS, {}),
       customHolidays: safeGetJSON(STORAGE_KEYS.HOLIDAYS, {}),
@@ -1744,6 +1759,7 @@
         `)
         .join('');
       document.getElementById('subtotalDeduct').textContent = `-$${fmt(c.totalDeduct)}`;
+      syncBreakdownToggleUI();
 
       // 基本薪資設定收合摘要（只顯示底薪、認證津貼、職務加給 3 項）
       const basePreviewEl = document.getElementById('baseSettingsPreviewText');
@@ -1907,6 +1923,22 @@
       if (chevron) chevron.classList.toggle('rotate-180', state.settingsOpen);
     }
 
+    function syncBreakdownToggleUI() {
+      [
+        ['gross', 'grossBody', 'grossChevron', 'grossCollapsedTotal', 'subtotalGross'],
+        ['deduct', 'deductBody', 'deductChevron', 'deductCollapsedTotal', 'subtotalDeduct'],
+      ].forEach(([key, bodyId, chevronId, totalId, subtotalId]) => {
+        const open = state.breakdownOpen[key] !== false;
+        document.getElementById(bodyId).classList.toggle('hidden', !open);
+        document.getElementById(chevronId).classList.toggle('rotate-180', open);
+        const totalEl = document.getElementById(totalId);
+        totalEl.classList.toggle('hidden', open);
+        totalEl.textContent = document.getElementById(subtotalId).textContent;
+      });
+      const deductNote = document.getElementById('deductNote');
+      if (deductNote) deductNote.classList.toggle('hidden', state.breakdownOpen.deduct === false);
+    }
+
     function switchTab(tabName) {
       state.activeTab = tabName;
       ['calc', 'calendar', 'records'].forEach((t) => {
@@ -2031,6 +2063,15 @@
       });
 
       // 折疊勞健保設定區
+      // 折疊應發／應扣明細
+      [['btnToggleGross', 'gross'], ['btnToggleDeduct', 'deduct']].forEach(([btnId, key]) => {
+        document.getElementById(btnId).addEventListener('click', () => {
+          state.breakdownOpen[key] = state.breakdownOpen[key] === false;
+          safeSetJSON(STORAGE_KEYS.UI, { breakdownOpen: state.breakdownOpen });
+          syncBreakdownToggleUI();
+        });
+      });
+
       document.getElementById('btnToggleSettings').addEventListener('click', () => {
         state.settingsOpen = !state.settingsOpen;
         syncSettingsToggleUI();
