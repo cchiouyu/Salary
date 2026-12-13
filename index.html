@@ -2059,7 +2059,11 @@
       monthPickerEl.addEventListener('change', applyMonthPicker);
       // 有些 iOS 版本按「重置」只會觸發 input 或 blur，不會觸發 change
       monthPickerEl.addEventListener('input', () => {
-        if (!monthPickerEl.value) applyMonthPicker();
+        if (!monthPickerEl.value) {
+          applyMonthPicker();
+          // 重置後 iOS 滾輪不會跟著跳到當月，直接把選擇器收起來，避免停在錯的月份
+          monthPickerEl.blur();
+        }
       });
       monthPickerEl.addEventListener('blur', () => {
         if (!monthPickerEl.value) applyMonthPicker();
