@@ -2,7 +2,7 @@
 <html lang="zh-Hant" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>薪資試算</title>
 
   <!-- LINE / 社群連結預覽描述 -->
@@ -11,11 +11,14 @@
   <meta property="og:url" content="https://cchiouyu.github.io/Salary/" />
   <meta property="og:title" content="CCOORRNNIINNGG" />
   <meta property="og:description" content="💵💵💵💵💵" />
-  <meta property="og:image" content="https://cchiouyu.github.io/Salary/icon.JPG" />
+  <meta property="og:image" content="https://cchiouyu.github.io/Salary/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
 
-  <!-- 網站與主畫面圖示 (大小寫需與上傳檔名一致) -->
-  <link rel="apple-touch-icon" sizes="180x180" href="icon.JPG" />
-  <link rel="icon" type="image/jpeg" href="icon.JPG" />
+  <!-- 網站與主畫面圖示（由 icon.JPG 縮小產生，原圖 900KB 太大不直接使用） -->
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
 
   <!-- iOS PWA / 加入主畫面設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -112,7 +115,7 @@
         <button id="btnPrevMonth" type="button" aria-label="上個月" class="w-9 h-9 flex items-center justify-center rounded-xl text-zinc-200 active:bg-white/15 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
-        <input id="monthPicker" type="month" value="2026-12" class="bg-transparent text-[16px] font-bold text-white text-center w-[116px] focus:outline-none tabular-nums" />
+        <input id="monthPicker" type="month" value="" class="bg-transparent text-[16px] font-bold text-white text-center w-[116px] focus:outline-none tabular-nums" />
         <button id="btnNextMonth" type="button" aria-label="下個月" class="w-9 h-9 flex items-center justify-center rounded-xl text-zinc-200 active:bg-white/15 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
@@ -125,6 +128,11 @@
 
     <!-- ==================== 分頁 1：試算 ==================== -->
     <section id="tab-calc" class="w-full max-w-full min-w-0 space-y-4">
+      <!-- 檢視舊紀錄提示（使用當時的薪資設定，不覆蓋目前設定） -->
+      <div id="recordViewBanner" class="hidden rounded-2xl bg-amber-500/15 border border-amber-500/30 px-3.5 py-2.5 items-center justify-between gap-2">
+        <span id="recordViewText" class="text-xs text-amber-200 leading-snug"></span>
+        <button id="btnEndRecordView" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-100 font-semibold shrink-0 active:opacity-70">回到目前設定</button>
+      </div>
       <!-- 可折疊基本薪資設定（摘要僅顯示底薪、認證津貼、職務加給） -->
       <div class="rounded-3xl bg-iosCard border border-white/10 overflow-hidden">
         <button id="btnToggleBaseSettings" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-white/5 transition">
@@ -597,8 +605,7 @@
       certAllowance: '',
       dutyAllowance: '',
       hasEnvAllowance: true,
-      yearEndMonths: '',
-      annualBonusMonths: '',
+      bonusTaxMode: 'always', // 'always'：一律代扣 5%；'threshold'：依國稅局起扣標準
       laborIns: 1145,
       nhiGrade: 80200,
       nhiDependents: 0,
@@ -618,8 +625,23 @@
       disasterDay: 0,
       disasterNight: 0,
       iraDcaAmount: '',
+      yearEndMonths: '',
+      annualBonusMonths: '',
       customAdjustments: null,
     };
+
+    // 非每月給付薪資（年終、分紅）單次給付達此金額才須代扣 5%（無配偶及受扶養親屬者之起扣標準）
+    // 每年財政部公告後需更新；未列出的年度沿用最近一年。
+    const BONUS_WITHHOLD_THRESHOLD = {
+      2025: 88501,
+      2026: 90501,
+    };
+    function getBonusWithholdThreshold(year) {
+      const years = Object.keys(BONUS_WITHHOLD_THRESHOLD).map(Number).sort((a, b) => a - b);
+      let picked = years[0];
+      years.forEach((y) => { if (y <= year) picked = y; });
+      return BONUS_WITHHOLD_THRESHOLD[picked];
+    }
 
     function createEmptyCustomAdj() {
       return { type: 'add', name: '', amount: '' };
@@ -734,11 +756,41 @@
       '2028-12-25': '行憲紀念日',
     };
 
+    // 2029 年起的農曆假日（春節初一、端午、中秋之國曆日期），用來自動產生紅字。
+    // 注意：政府行事曆公布後請再核對（例如 2030 年春節的新月接近午夜）。
+    const LUNAR_HOLIDAY_DATES = {
+      2029: ['02-13', '06-16', '09-22'],
+      2030: ['02-03', '06-05', '09-12'],
+      2031: ['01-23', '06-24', '10-01'],
+      2032: ['02-11', '06-12', '09-19'],
+      2033: ['01-31', '06-01', '09-08'],
+      2034: ['02-19', '06-20', '09-27'],
+      2035: ['02-08', '06-10', '09-16'],
+    };
+
+    (function addGeneratedLunarHolidays() {
+      const toKey = (d) => `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+      Object.entries(LUNAR_HOLIDAY_DATES).forEach(([year, [cny, dragon, moon]]) => {
+        const [cm, cd] = cny.split('-').map(Number);
+        const base = Date.UTC(Number(year), cm - 1, cd);
+        [['小年夜', -2], ['除夕', -1], ['春節初一', 0], ['春節初二', 1], ['春節初三', 2]].forEach(([name, off]) => {
+          TW_HOLIDAYS[toKey(new Date(base + off * 86400000))] = name;
+        });
+        TW_HOLIDAYS[`${year}-${dragon}`] = '端午節';
+        TW_HOLIDAYS[`${year}-${moon}`] = '中秋節';
+      });
+    })();
+
+    // 清明節（21 世紀節氣公式），用於 2029 年以後
+    function getQingmingDay(year) {
+      const y = year % 100;
+      return Math.floor(y * 0.2422 + 4.81) - Math.floor(y / 4);
+    }
+
     const FIXED_SOLAR_HOLIDAYS = {
       '01-01': '元旦',
       '02-28': '和平紀念日',
       '04-04': '兒童節',
-      '04-05': '清明節',
       '05-01': '勞動節',
       '09-28': '教師節',
       '10-10': '國慶日',
@@ -768,9 +820,19 @@
       }
     }
 
+    function getTodayYearMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+
     const loadedSettings = safeGetJSON(STORAGE_KEYS.SETTINGS, {});
+    // 舊版把年終/分紅月數放在全域設定，會被算進每個月；新版改為各月份分開填寫
+    delete loadedSettings.yearEndMonths;
+    delete loadedSettings.annualBonusMonths;
     const state = {
-      payMonth: '2026-12',
+      payMonth: getTodayYearMonth(),
+      // 檢視舊紀錄時暫時使用當時的薪資設定，不覆蓋目前設定
+      viewingRecord: null,
       activeTab: 'calc',
       baseSettingsOpen: !String(loadedSettings.baseSalary || '').trim(),
       settingsOpen: false,
@@ -781,6 +843,20 @@
         ? safeGetJSON(STORAGE_KEYS.RECORDS, [])
         : [],
     };
+
+    function getActiveSettings() {
+      if (state.viewingRecord && state.viewingRecord.settings) {
+        return { ...DEFAULT_SETTINGS, ...state.viewingRecord.settings };
+      }
+      return state.settings;
+    }
+
+    function endRecordView() {
+      if (!state.viewingRecord) return false;
+      state.viewingRecord = null;
+      clearScheduleCache();
+      return true;
+    }
 
     const scheduleCache = new Map();
     function clearScheduleCache() {
@@ -864,11 +940,13 @@
     }
 
     function parseYearMonth(ym) {
-      const [y, m] = String(ym || '2026-12').split('-').map((n) => parseInt(n, 10));
-      return { year: y || 2026, month: m || 12 };
+      const [y, m] = String(ym || getTodayYearMonth()).split('-').map((n) => parseInt(n, 10));
+      const now = new Date();
+      return { year: y || now.getFullYear(), month: m || now.getMonth() + 1 };
     }
 
     function shiftPayMonth(delta) {
+      endRecordView();
       const { year, month } = parseYearMonth(state.payMonth);
       const d = new Date(year, month - 1 + delta, 1);
       const nextY = d.getFullYear();
@@ -897,7 +975,11 @@
         return TW_HOLIDAYS[fullKey];
       }
       if (year > 2028) {
-        return FIXED_SOLAR_HOLIDAYS[`${mm}-${dd}`] || '';
+        const solar = FIXED_SOLAR_HOLIDAYS[`${mm}-${dd}`] || '';
+        if (month === 4 && day === getQingmingDay(year)) {
+          return solar ? `${solar}/清明節` : '清明節';
+        }
+        return solar;
       }
       return '';
     }
@@ -929,7 +1011,7 @@
 
     function getMonthScheduleData(workY, workM) {
       const workKey = `${workY}-${String(workM).padStart(2, '0')}`;
-      const team = state.settings.shiftTeam || 'C';
+      const team = getActiveSettings().shiftTeam || 'C';
       const cacheKey = `${workKey}-${team}`;
       if (scheduleCache.has(cacheKey)) {
         return scheduleCache.get(cacheKey);
@@ -1086,7 +1168,7 @@
       if (Array.isArray(inp.leaveDates)) {
         syncLeaveCountsFromDates(inp, sched);
       }
-      const s = state.settings;
+      const s = getActiveSettings();
 
       const baseSalary = Math.max(0, parseFloat(s.baseSalary) || 0);
       const certAllowance = Math.max(0, parseFloat(s.certAllowance) || 0);
@@ -1142,12 +1224,18 @@
         : 0;
       const springFestivalBonusPay = Math.round(springFestivalWorkDays * 1500);
 
-      const yearEndMonths = Math.max(0, parseFloat(s.yearEndMonths) || 0);
-      const annualBonusMonths = Math.max(0, parseFloat(s.annualBonusMonths) || 0);
+      const yearEndMonths = Math.max(0, parseFloat(inp.yearEndMonths) || 0);
+      const annualBonusMonths = Math.max(0, parseFloat(inp.annualBonusMonths) || 0);
       const yearEndPay = Math.round(fixedSalaryBase * yearEndMonths);
       const annualBonusPay = Math.round(fixedSalaryBase * annualBonusMonths);
       const bonusTotal = yearEndPay + annualBonusPay;
-      const bonusTax = bonusTotal > 0 ? Math.round(bonusTotal * 0.05) : 0;
+      const { year: payYear } = parseYearMonth(state.payMonth);
+      const bonusWithholdThreshold = getBonusWithholdThreshold(payYear);
+      // 'threshold'：年終與分紅視為同一次給付，未達起扣標準免扣；'always'：一律扣 5%
+      const bonusTaxable = s.bonusTaxMode === 'threshold'
+        ? bonusTotal >= bonusWithholdThreshold
+        : bonusTotal > 0;
+      const bonusTax = bonusTaxable ? Math.round(bonusTotal * 0.05) : 0;
       const bonusNet = bonusTotal - bonusTax;
 
       const iraDcaAmount = Math.max(0, parseFloat(inp.iraDcaAmount) || 0);
@@ -1229,6 +1317,7 @@
         bonusTotal,
         bonusTax,
         bonusNet,
+        bonusWithholdThreshold,
         iraDcaAmount,
         taxSubsidy,
         customAddItems,
@@ -1346,6 +1435,8 @@
       if (iraDcaTitleEl) iraDcaTitleEl.textContent = `${workM}月IRA/DCA`;
       const iraDcaInputEl = document.getElementById('inputIraDca');
       if (iraDcaInputEl) iraDcaInputEl.value = inp.iraDcaAmount ?? '';
+      document.getElementById('setYearEndMonths').value = inp.yearEndMonths ?? '';
+      document.getElementById('setAnnualBonusMonths').value = inp.annualBonusMonths ?? '';
 
       renderCustomAdjustments();
     }
@@ -1449,7 +1540,7 @@
       const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
       const sched = getMonthScheduleData(workY, workM);
       const inp = getCurrentMonthInputs();
-      const team = state.settings.shiftTeam || 'C';
+      const team = getActiveSettings().shiftTeam || 'C';
 
       if (Array.isArray(inp.leaveDates)) {
         syncLeaveCountsFromDates(inp, sched);
@@ -1679,12 +1770,22 @@
         `勞保 $${fmt(c.laborIns)} ｜ 健保 $${fmt(c.nhiFee)}`;
 
       document.getElementById('navCalendarLabel').textContent = `${workM}月班表`;
+
+      const viewBanner = document.getElementById('recordViewBanner');
+      if (viewBanner) {
+        viewBanner.classList.toggle('hidden', !state.viewingRecord);
+        viewBanner.classList.toggle('flex', Boolean(state.viewingRecord));
+        if (state.viewingRecord) {
+          document.getElementById('recordViewText').textContent =
+            `正在檢視 ${state.viewingRecord.payMonth} 的紀錄（使用當時的薪資設定）`;
+        }
+      }
     }
 
     function renderCalendar() {
       const { year: workY, month: workM } = getWorkYearMonth(state.payMonth);
       const sched = getMonthScheduleData(workY, workM);
-      const team = state.settings.shiftTeam || 'C';
+      const team = getActiveSettings().shiftTeam || 'C';
 
       document.getElementById('calTitle').textContent = `${workY}年${workM}月 ${team}班 班表`;
       document.getElementById('calStatDay').textContent = sched.schedDay;
@@ -1783,7 +1884,7 @@
     }
 
     function syncTeamButtons() {
-      const currentTeam = state.settings.shiftTeam || 'C';
+      const currentTeam = getActiveSettings().shiftTeam || 'C';
       document.querySelectorAll('.team-btn').forEach((btn) => {
         const isActive = btn.dataset.team === currentTeam;
         btn.className = isActive
@@ -1793,18 +1894,16 @@
     }
 
     function syncSettingsInputs() {
-      const s = state.settings;
+      const s = getActiveSettings();
       document.getElementById('setBaseSalary').value = s.baseSalary ?? '';
       document.getElementById('setCertAllowance').value = s.certAllowance ?? '';
       document.getElementById('setDutyAllowance').value = s.dutyAllowance ?? '';
       document.getElementById('setHasEnvAllowance').checked = s.hasEnvAllowance !== false;
-      document.getElementById('setYearEndMonths').value = s.yearEndMonths ?? '';
-      document.getElementById('setAnnualBonusMonths').value = s.annualBonusMonths ?? '';
       document.getElementById('setLaborIns').value = s.laborIns ?? 1145;
       const validNhiGrade = NHI_GRADES_2026.includes(Number(s.nhiGrade))
         ? Number(s.nhiGrade)
         : DEFAULT_SETTINGS.nhiGrade;
-      s.nhiGrade = validNhiGrade;
+      if (!state.viewingRecord) state.settings.nhiGrade = validNhiGrade;
       document.getElementById('setNhiGrade').value = String(validNhiGrade);
       document.getElementById('setNhiDependents').value = String(s.nhiDependents ?? 0);
       syncTeamButtons();
@@ -1933,6 +2032,7 @@
       document.getElementById('monthPicker').addEventListener('change', (e) => {
         if (e.target.value) {
           closeLeaveModal();
+          endRecordView();
           state.payMonth = e.target.value;
           renderAll();
         } else {
@@ -1954,6 +2054,7 @@
 
       // 恢復勞健保預設值
       document.getElementById('btnResetSettings').addEventListener('click', () => {
+        if (endRecordView()) renderAll();
         state.settings.laborIns = DEFAULT_SETTINGS.laborIns;
         state.settings.nhiGrade = DEFAULT_SETTINGS.nhiGrade;
         state.settings.nhiDependents = DEFAULT_SETTINGS.nhiDependents;
@@ -1966,9 +2067,11 @@
       // ABCD 班別切換
       document.querySelectorAll('.team-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
+          const endedView = endRecordView();
           state.settings.shiftTeam = btn.dataset.team;
           clearScheduleCache();
           saveState('SETTINGS');
+          if (endedView) syncSettingsInputs();
           syncTeamButtons();
           renderInputs();
           renderCalc();
@@ -1985,10 +2088,12 @@
         const el = document.getElementById(elId);
         const handleUpdate = () => {
           const v = el.value.trim();
+          const endedView = endRecordView();
           state.settings[key] = v !== '' && parseFloat(v) < 0 ? '0' : v;
           if (v !== '' && parseFloat(v) < 0) el.value = '0';
           saveState('SETTINGS');
-          renderCalc();
+          if (endedView) renderAll();
+          else renderCalc();
         };
         el.addEventListener('input', handleUpdate);
         el.addEventListener('change', handleUpdate);
@@ -1997,9 +2102,11 @@
 
       // 有無環境津貼切換
       document.getElementById('setHasEnvAllowance').addEventListener('change', (e) => {
+        const endedView = endRecordView();
         state.settings.hasEnvAllowance = e.target.checked;
         saveState('SETTINGS');
-        renderCalc();
+        if (endedView) renderAll();
+        else renderCalc();
       });
 
       // 年終與年分紅月數
@@ -2009,10 +2116,11 @@
       ].forEach(([elId, key]) => {
         const el = document.getElementById(elId);
         const handleBonusUpdate = () => {
+          const inp = getCurrentMonthInputs();
           const v = el.value.trim();
-          state.settings[key] = v !== '' && parseFloat(v) < 0 ? '0' : v;
+          inp[key] = v !== '' && parseFloat(v) < 0 ? '0' : v;
           if (v !== '' && parseFloat(v) < 0) el.value = '0';
-          saveState('SETTINGS');
+          scheduleSave('INPUTS');
           renderCalc();
         };
         el.addEventListener('input', handleBonusUpdate);
@@ -2023,28 +2131,34 @@
       // 勞健保設定
       const laborInsEl = document.getElementById('setLaborIns');
       const handleLaborUpdate = () => {
+        const endedView = endRecordView();
         const safeVal = Math.max(0, parseFloat(laborInsEl.value) || 0);
         if (laborInsEl.value !== '' && parseFloat(laborInsEl.value) < 0) {
           laborInsEl.value = '0';
         }
         state.settings.laborIns = safeVal;
         saveState('SETTINGS');
-        renderCalc();
+        if (endedView) renderAll();
+        else renderCalc();
       };
       laborInsEl.addEventListener('input', handleLaborUpdate);
       laborInsEl.addEventListener('change', handleLaborUpdate);
       laborInsEl.addEventListener('blur', handleLaborUpdate);
 
       document.getElementById('setNhiGrade').addEventListener('change', (e) => {
+        const endedView = endRecordView();
         state.settings.nhiGrade = parseFloat(e.target.value) || DEFAULT_SETTINGS.nhiGrade;
         saveState('SETTINGS');
-        renderCalc();
+        if (endedView) renderAll();
+        else renderCalc();
       });
 
       document.getElementById('setNhiDependents').addEventListener('change', (e) => {
+        const endedView = endRecordView();
         state.settings.nhiDependents = Math.max(0, Math.min(3, parseInt(e.target.value, 10) || 0));
         saveState('SETTINGS');
-        renderCalc();
+        if (endedView) renderAll();
+        else renderCalc();
       });
 
       // 加班與天災天數：加減按鈕與直接輸入
@@ -2093,7 +2207,7 @@
         inp.otRestDayDays = 0;
         inp.otRedDays = 0;
         inp.meetingHours = 0;
-        inp.springFestivalWorkDays = 0;
+        inp.springFestivalWorkDays = null; // 回到依班表自動帶入
         inp.leaveDay = 0;
         inp.leaveNight = 0;
         inp.leaveDayRed = 0;
@@ -2243,11 +2357,11 @@
         const snapshot = {
           payMonth: state.payMonth,
           workLabel: c.sched.workKey.replace('-', '/'),
-          team: state.settings.shiftTeam || 'C',
+          team: getActiveSettings().shiftTeam || 'C',
           actualTotal: c.actualTotal,
           netPay: c.netPay,
           savedAt,
-          settings: { ...state.settings },
+          settings: { ...getActiveSettings() },
           inputs: {
             ...c.inp,
             leaveDates: Array.isArray(c.inp.leaveDates) ? [...c.inp.leaveDates] : null,
@@ -2322,14 +2436,18 @@
           if (!rec) return;
 
           state.payMonth = rec.payMonth;
-          if (rec.settings) {
-            state.settings = { ...DEFAULT_SETTINGS, ...rec.settings };
-            saveState('SETTINGS');
-          }
+          state.viewingRecord = rec.settings ? rec : null;
           if (rec.inputs) {
+            const legacyBonus = {};
+            // 舊版紀錄的年終/分紅月數存在 settings 裡
+            if (rec.inputs.yearEndMonths === undefined && rec.settings) {
+              legacyBonus.yearEndMonths = rec.settings.yearEndMonths ?? '';
+              legacyBonus.annualBonusMonths = rec.settings.annualBonusMonths ?? '';
+            }
             state.allInputs[rec.payMonth] = {
               ...DEFAULT_MONTH_INPUTS,
               ...rec.inputs,
+              ...legacyBonus,
               leaveDates: Array.isArray(rec.inputs.leaveDates) ? [...rec.inputs.leaveDates] : null,
               customAdjustments: cloneCustomAdjustments(rec.inputs.customAdjustments),
             };
@@ -2342,6 +2460,12 @@
         }
       });
 
+      document.getElementById('btnEndRecordView').addEventListener('click', () => {
+        endRecordView();
+        renderAll();
+        showToast('已回到目前的薪資設定');
+      });
+
       // 底部導覽列切換分頁
       document.querySelectorAll('.nav-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2351,31 +2475,46 @@
       });
     }
 
-    // 匿名瀏覽人次純數字顯示（多組免費計數服務自動備援，避免單一服務失效或被擋）
+    // 匿名使用人數：每台裝置只在第一次開啟時 +1，之後只讀取數字（重新整理不會灌數字）
+    // 只使用單一計數服務，避免切換備援服務時數字跳動；逾時 4 秒就放棄，不影響畫面。
+    const VISIT_COUNTER = {
+      hit: 'https://abacus.jasoncameron.dev/hit/cchiouyu-salary/visits',
+      get: 'https://abacus.jasoncameron.dev/get/cchiouyu-salary/visits',
+      flagKey: 'shift_salary_visit_counted_v1',
+    };
+
     async function initVisitCounter() {
       const badge = document.getElementById('visitCountBadge');
       if (!badge) return;
 
-      const endpoints = [
-        'https://abacus.jasoncameron.dev/hit/cchiouyu-salary/visits',
-        'https://countapi.mileshilliard.com/api/v1/hit/cchiouyu_salary_visits',
-        'https://api.counterapi.dev/v1/cchiouyu-salary/visits/up',
-      ];
+      let alreadyCounted = false;
+      try {
+        alreadyCounted = localStorage.getItem(VISIT_COUNTER.flagKey) === '1';
+      } catch (err) {
+        alreadyCounted = false;
+      }
 
-      for (const url of endpoints) {
-        try {
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) continue;
-          const data = await res.json();
-          const rawVal = data && (data.value ?? data.count);
-          const count = Number(rawVal);
-          if (Number.isFinite(count) && count >= 0) {
-            badge.textContent = String(count);
-            return;
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), 4000) : null;
+      try {
+        const res = await fetch(alreadyCounted ? VISIT_COUNTER.get : VISIT_COUNTER.hit, {
+          cache: 'no-store',
+          referrerPolicy: 'no-referrer',
+          signal: controller ? controller.signal : undefined,
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const count = Number(data && (data.value ?? data.count));
+        if (Number.isFinite(count) && count >= 0) {
+          badge.textContent = `${count.toLocaleString('zh-TW')} 人使用過`;
+          if (!alreadyCounted) {
+            try { localStorage.setItem(VISIT_COUNTER.flagKey, '1'); } catch (err) { /* 忽略 */ }
           }
-        } catch (err) {
-          // 單一端點連線失敗時自動嘗試下一個備援服務
         }
+      } catch (err) {
+        // 計數服務連不上時不顯示即可
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
 
