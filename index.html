@@ -2045,15 +2045,24 @@
         closeLeaveModal();
         shiftPayMonth(1);
       });
-      document.getElementById('monthPicker').addEventListener('change', (e) => {
-        if (e.target.value) {
-          closeLeaveModal();
-          endRecordView();
-          state.payMonth = e.target.value;
-          renderAll();
-        } else {
-          e.target.value = state.payMonth;
-        }
+      // 月份選擇器：選了月份就切換；按 iOS 的「重置」（值被清空）就回到當月
+      const monthPickerEl = document.getElementById('monthPicker');
+      const applyMonthPicker = () => {
+        const picked = monthPickerEl.value || getTodayYearMonth();
+        monthPickerEl.value = picked;
+        if (picked === state.payMonth && !state.viewingRecord) return;
+        closeLeaveModal();
+        endRecordView();
+        state.payMonth = picked;
+        renderAll();
+      };
+      monthPickerEl.addEventListener('change', applyMonthPicker);
+      // 有些 iOS 版本按「重置」只會觸發 input 或 blur，不會觸發 change
+      monthPickerEl.addEventListener('input', () => {
+        if (!monthPickerEl.value) applyMonthPicker();
+      });
+      monthPickerEl.addEventListener('blur', () => {
+        if (!monthPickerEl.value) applyMonthPicker();
       });
 
       // 折疊基本薪資設定區
