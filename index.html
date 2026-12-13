@@ -364,21 +364,6 @@
             </div>
             <div id="valAnnualBonusPay" class="text-sm font-bold text-amber-300 tabular-nums shrink-0">$0</div>
           </div>
-
-          <!-- 同次發放的其他獎金（併入代扣門檻計算） -->
-          <div class="bg-black/40 rounded-2xl p-3 border border-white/5 space-y-1.5">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-xs font-semibold text-zinc-100 shrink-0 w-12">其他獎金</span>
-                <div class="flex items-center gap-1.5 bg-black/60 rounded-xl border border-white/10 focus-within:border-amber-400 px-2.5 py-1.5 transition">
-                  <span class="text-[11px] text-zinc-400 shrink-0">$</span>
-                  <input id="setOtherBonus" type="number" min="0" inputmode="numeric" placeholder="0" class="w-20 bg-transparent text-[16px] font-bold text-white placeholder-zinc-600 text-right focus:outline-none tabular-nums" />
-                </div>
-              </div>
-              <div id="valOtherBonusPay" class="text-sm font-bold text-amber-300 tabular-nums shrink-0">$0</div>
-            </div>
-            <p class="text-[11px] text-zinc-400">跟年終同一次發的獎金，會一起算代扣門檻</p>
-          </div>
         </div>
 
         <div class="pt-3 border-t border-white/10 space-y-1.5">
@@ -390,7 +375,6 @@
             <span class="text-zinc-400">代扣稅額 (5%)</span>
             <span id="valBonusTax" class="font-semibold text-rose-400 tabular-nums">-$0</span>
           </div>
-          <p id="valBonusTaxNote" class="text-[11px] text-zinc-500 leading-relaxed"></p>
           <div class="flex items-center justify-between text-sm font-bold pt-1">
             <span class="text-zinc-200">稅後獎金合計</span>
             <span id="valBonusNet" class="text-amber-400 tabular-nums">$0</span>
@@ -645,24 +629,8 @@
       iraDcaAmount: '',
       yearEndMonths: '',
       annualBonusMonths: '',
-      otherBonus: '',
       customAdjustments: null,
     };
-
-    // 非每月給付薪資（年終、分紅）單次給付達此金額才須代扣 5%（無配偶及受扶養親屬者之起扣標準）
-    // 每年財政部公告後需更新；未列出的年度沿用最近一年。
-    const BONUS_WITHHOLD_THRESHOLD = {
-      2023: 86001,
-      2024: 88501,
-      2025: 88501,
-      2026: 90501,
-    };
-    function getBonusWithholdThreshold(year) {
-      const years = Object.keys(BONUS_WITHHOLD_THRESHOLD).map(Number).sort((a, b) => a - b);
-      let picked = years[0];
-      years.forEach((y) => { if (y <= year) picked = y; });
-      return BONUS_WITHHOLD_THRESHOLD[picked];
-    }
 
     function createEmptyCustomAdj() {
       return { type: 'add', name: '', amount: '' };
@@ -1249,13 +1217,8 @@
       const annualBonusMonths = Math.max(0, parseFloat(inp.annualBonusMonths) || 0);
       const yearEndPay = Math.round(fixedSalaryBase * yearEndMonths);
       const annualBonusPay = Math.round(fixedSalaryBase * annualBonusMonths);
-      const otherBonusPay = roundPos(parseFloat(inp.otherBonus));
-      const bonusTotal = yearEndPay + annualBonusPay + otherBonusPay;
-      // 非每月給付薪資（年終、分紅、同次發放的獎金）：同一次給付合計達起扣標準才按 5% 代扣，
-      // 不與當月月薪合併判斷。起扣標準依發放年度（發薪月份所在年）。
-      const { year: payYear } = parseYearMonth(state.payMonth);
-      const bonusWithholdThreshold = getBonusWithholdThreshold(payYear);
-      const bonusTax = bonusTotal >= bonusWithholdThreshold ? Math.round(bonusTotal * 0.05) : 0;
+      const bonusTotal = yearEndPay + annualBonusPay;
+      const bonusTax = bonusTotal > 0 ? Math.round(bonusTotal * 0.05) : 0;
       const bonusNet = bonusTotal - bonusTax;
 
       const iraDcaAmount = Math.max(0, parseFloat(inp.iraDcaAmount) || 0);
@@ -1295,7 +1258,6 @@
         springFestivalBonusPay +
         yearEndPay +
         annualBonusPay +
-        otherBonusPay +
         taxSubsidy +
         customAddTotal;
 
@@ -1335,11 +1297,9 @@
         springFestivalBonusPay,
         yearEndPay,
         annualBonusPay,
-        otherBonusPay,
         bonusTotal,
         bonusTax,
         bonusNet,
-        bonusWithholdThreshold,
         iraDcaAmount,
         taxSubsidy,
         customAddItems,
@@ -1459,7 +1419,6 @@
       if (iraDcaInputEl) iraDcaInputEl.value = inp.iraDcaAmount ?? '';
       document.getElementById('setYearEndMonths').value = inp.yearEndMonths ?? '';
       document.getElementById('setAnnualBonusMonths').value = inp.annualBonusMonths ?? '';
-      document.getElementById('setOtherBonus').value = inp.otherBonus ?? '';
 
       renderCustomAdjustments();
     }
@@ -1720,18 +1679,8 @@
       document.getElementById('valAnnualBonusPay').textContent = `$${fmt(c.annualBonusPay)}`;
       document.getElementById('valBonusTotal').textContent = `$${fmt(c.bonusTotal)}`;
       document.getElementById('valBonusTax').textContent = `-$${fmt(c.bonusTax)}`;
-      document.getElementById('valOtherBonusPay').textContent = `$${fmt(c.otherBonusPay)}`;
       const payYM = parseYearMonth(state.payMonth);
-      document.getElementById('bonusSectionTitle').textContent = `${payYM.month}月發放的年終與獎金`;
-      const bonusNoteEl = document.getElementById('valBonusTaxNote');
-      if (bonusNoteEl) {
-        const th = `$${fmt(c.bonusWithholdThreshold)}`;
-        bonusNoteEl.textContent = c.bonusTotal <= 0
-          ? `${payYM.year} 年起扣標準：單次合計 ${th}`
-          : c.bonusTax > 0
-            ? `合計已達 ${payYM.year} 年起扣標準 ${th}，代扣 5%（預繳稅款，報稅時多退少補）`
-            : `合計未達 ${payYM.year} 年起扣標準 ${th}，免代扣`;
-      }
+      document.getElementById('bonusSectionTitle').textContent = `${payYM.month}月發放的年終與年分紅`;
       document.getElementById('valBonusNet').textContent = `$${fmt(c.bonusNet)}`;
 
       const taxSubEl = document.getElementById('valTaxSubsidyPreview');
@@ -1760,7 +1709,6 @@
         ...(c.taxSubsidy > 0 ? [{ label: '稅額補貼', val: c.taxSubsidy }] : []),
         { label: '年終', val: c.yearEndPay },
         { label: '年分紅', val: c.annualBonusPay },
-        ...(c.otherBonusPay > 0 ? [{ label: '其他獎金', val: c.otherBonusPay }] : []),
         ...c.customAddItems,
       ];
 
@@ -1780,7 +1728,7 @@
         { label: '勞保', val: c.laborIns, note: '預設為最高級距' },
         { label: '健保', val: c.nhiFee },
         { label: '福利金', val: c.welfareFee },
-        { label: '獎金代扣 (5%)', val: c.bonusTax },
+        { label: '年終/分紅代扣 (5%)', val: c.bonusTax },
         ...c.customDeductItems,
       ];
 
@@ -2149,7 +2097,6 @@
       [
         ['setYearEndMonths', 'yearEndMonths'],
         ['setAnnualBonusMonths', 'annualBonusMonths'],
-        ['setOtherBonus', 'otherBonus'],
       ].forEach(([elId, key]) => {
         const el = document.getElementById(elId);
         const handleBonusUpdate = () => {
